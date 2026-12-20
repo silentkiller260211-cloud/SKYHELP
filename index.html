@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYHELP — AI-Assisted Drone Monitoring &amp; 3D Mapping Platform</title>
+  <meta
+    name="description"
+    content="SKYHELP is an AI-assisted, drone-based intelligent assistance, environmental hazard monitoring, and interactive 3D mapping concept prototype built for situational awareness across Bihar."
+  />
+  <meta name="theme-color" content="#050b1f" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none'%3E%3Crect width='28' height='28' rx='7' fill='%23050b1f'/%3E%3Ccircle cx='14' cy='14' r='5' stroke='%2319e3ff' stroke-width='1.8'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%232ee59d'/%3E%3Cpath d='M5 5L10.2 10.2M23 5L17.8 10.2M5 23L10.2 17.8M23 23L17.8 17.8' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <meta property="og:title" content="SKYHELP — Intelligent Assistance Through AI, Drones &amp; 3D Technology" />
+  <meta
+    property="og:description"
+    content="Explore the SKYHELP concept prototype: interactive monitoring dashboard, dual operating modes, hazard verification workflow, and 30-drone Bihar long-term vision."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Site Navigation -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-mark" id="brand-logo" aria-label="SKYHELP Home">
+        <svg class="brand-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <circle cx="14" cy="14" r="5" stroke="#19e3ff" stroke-width="1.8" />
+          <circle cx="14" cy="14" r="2" fill="#2ee59d" />
+          <path d="M5 5L10.2 10.2M23 5L17.8 10.2M5 23L10.2 17.8M23 23L17.8 17.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="4.5" cy="4.5" r="2.2" stroke="#19e3ff" stroke-width="1.3" />
+          <circle cx="23.5" cy="4.5" r="2.2" stroke="#19e3ff" stroke-width="1.3" />
+          <circle cx="4.5" cy="23.5" r="2.2" stroke="#19e3ff" stroke-width="1.3" />
+          <circle cx="23.5" cy="23.5" r="2.2" stroke="#19e3ff" stroke-width="1.3" />
+        </svg>
+        <span class="brand-text">SKY<span>HELP</span></span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+        <a href="#problem" class="nav-link" id="nav-problem">Problem</a>
+        <a href="#solution" class="nav-link" id="nav-solution">Solution</a>
+        <a href="#unique" class="nav-link" id="nav-unique">Uniqueness</a>
+        <a href="#impact" class="nav-link" id="nav-impact">Impact</a>
+        <a href="#future" class="nav-link" id="nav-future">Future Scope</a>
+        <a href="#specs" class="nav-link" id="nav-specs">Tech &amp; Plan</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="open-pitch-deck-btn" aria-label="Open interactive 6-slide pitch deck">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
+          <span>Pitch Mode</span>
+        </button>
+        <a href="#solution" class="btn btn-primary btn-sm" id="header-demo-btn">Explore Demo</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-expanded="false"
+          aria-controls="mobile-nav"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+      <a href="#problem" class="mobile-nav-link">01 · Problem Identification</a>
+      <a href="#solution" class="mobile-nav-link">02 · Proposed Solution</a>
+      <a href="#unique" class="mobile-nav-link">03 · Uniqueness &amp; Modes</a>
+      <a href="#impact" class="mobile-nav-link">04 · Impact &amp; Beneficiaries</a>
+      <a href="#future" class="mobile-nav-link">05 · Feasibility &amp; Future Scope</a>
+      <a href="#specs" class="mobile-nav-link">06 · Architecture &amp; Roadmap</a>
+      <button type="button" class="btn btn-primary mobile-pitch-btn" id="mobile-pitch-btn">Open Pitch Deck Mode</button>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero Showcase (Inspired by Slide 6 Drone Visual) -->
+    <section class="hero" id="top" aria-label="SKYHELP Overview">
+      <div class="hero-media">
+        <img
+          src="assets/hero-drone.jpg"
+          alt="Matte black SKYHELP quadcopter camera drone hovering at night with glowing cyan LED indicators"
+          class="hero-img"
+        />
+        <div class="hero-scrim" aria-hidden="true"></div>
+      </div>
+
+      <div class="container hero-content">
+        <p class="eyebrow">AI · DRONES · 3D MAPPING PLATFORM</p>
+        <h1 class="hero-title">
+          Intelligent Assistance Through AI, Drones and 3D Technology
+        </h1>
+        <p class="hero-lead">
+          Connecting Technology with Human Assistance — an AI-assisted, drone-based monitoring and
+          3D geographical mapping concept built to strengthen situational awareness and support
+          authorised response teams across Bihar.
+        </p>
+
+        <div class="hero-cta-row">
+          <a href="#solution" class="btn btn-primary" id="hero-launch-demo">
+            Launch Dashboard Demo
+          </a>
+          <a href="#problem" class="btn btn-outline" id="hero-see-problem">
+            Explore the Challenge
+          </a>
+        </div>
+
+        <div class="hero-meta-strip" role="list" aria-label="Project overview">
+          <div class="hero-meta-item" role="listitem">
+            <span class="meta-label">PROJECT STATUS</span>
+            <span class="meta-value">Concept Prototype · Not Yet Operational</span>
+          </div>
+          <div class="hero-meta-item" role="listitem">
+            <span class="meta-label">FOCUS REGION</span>
+            <span class="meta-value">Bihar Conceptual Network</span>
+          </div>
+          <div class="hero-meta-item" role="listitem">
+            <span class="meta-label">LONG-TERM VISION</span>
+            <span class="meta-value">30-Drone Coordinated Fleet</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Problem Identification (Mirrors Slide 1) -->
+    <section class="section section-problem" id="problem" aria-labelledby="problem-heading">
+      <div class="split-panel">
+        <div class="problem-left">
+          <div class="brand-inline" aria-hidden="true">SKY<span>HELP</span></div>
+          <p class="eyebrow">01 · THE CHALLENGE</p>
+          <h2 class="section-title" id="problem-heading">
+            Problem<br />Identification
+          </h2>
+
+          <ul class="timeline-list" id="problem-list">
+            <li class="timeline-item" data-pin="village" tabindex="0">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <span class="timeline-text">Delayed information during emergencies</span>
+            </li>
+            <li class="timeline-item" data-pin="village" tabindex="0">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <span class="timeline-text">Difficulty identifying exact locations</span>
+            </li>
+            <li class="timeline-item" data-pin="village" tabindex="0">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <span class="timeline-text">Limited monitoring of remote and rural areas</span>
+            </li>
+            <li class="timeline-item" data-pin="smoke" tabindex="0">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <span class="timeline-text">Hard to assess fire, smoke and environmental hazards</span>
+            </li>
+            <li class="timeline-item" data-pin="smoke" tabindex="0">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <span class="timeline-text">Lack of integrated monitoring and coordination</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="problem-right">
+          <div class="problem-photo-wrap">
+            <img
+              src="assets/problem-village.jpg"
+              alt="Twilight aerial view of a rural riverside village in Bihar with a distant glowing fire and rising smoke plume"
+              class="problem-photo"
+            />
+            <div class="photo-vignette" aria-hidden="true"></div>
+
+            <!-- Floating Callout 1: Smoke Signal -->
+            <div class="callout-pin callout-smoke" id="pin-smoke">
+              <div class="callout-pill">
+                <span class="callout-dot callout-dot-cyan" aria-hidden="true"></span>
+                <span>Possible smoke signal</span>
+              </div>
+              <div class="callout-stem" aria-hidden="true"></div>
+              <div class="callout-target callout-target-cyan" aria-hidden="true"></div>
+            </div>
+
+            <!-- Floating Callout 2: Remote Village -->
+            <div class="callout-pin callout-village" id="pin-village">
+              <div class="callout-pill">
+                <span class="callout-dot callout-dot-emerald" aria-hidden="true"></span>
+                <span>Remote village · exact location unclear</span>
+              </div>
+              <div class="callout-stem callout-stem-short" aria-hidden="true"></div>
+              <div class="callout-target callout-target-emerald" aria-hidden="true"></div>
+            </div>
+
+            <!-- Bottom Quote Box -->
+            <blockquote class="problem-quote">
+              “Better situational awareness and timely information can support more informed decisions.”
+            </blockquote>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Proposed Solution – SKYHELP (Mirrors Slide 2 + Interactive Dashboard) -->
+    <section class="section section-solution" id="solution" aria-labelledby="solution-heading">
+      <div class="container">
+        <div class="solution-header">
+          <div>
+            <p class="eyebrow">02 · INTEGRATED PLATFORM</p>
+            <h2 class="section-title section-title-md" id="solution-heading">
+              Proposed Solution – SKYHELP
+            </h2>
+            <p class="section-subtitle">
+              An AI-assisted, drone-based intelligent assistance and monitoring platform
+            </p>
+          </div>
+          <span class="status-tag" id="prototype-status-tag">
+            CONCEPT PROTOTYPE · NOT YET OPERATIONAL
+          </span>
+        </div>
+
+        <!-- 6-Step Horizontal Pipeline -->
+        <div class="pipeline-wrap" aria-label="SKYHELP operating pipeline">
+          <div class="pipeline" role="tablist" aria-label="Workflow stages">
+            <button type="button" class="pipeline-step" role="tab" aria-selected="false" data-stage="0" id="stage-data">
+              DATA COLLECTION
+            </button>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+            <button type="button" class="pipeline-step" role="tab" aria-selected="false" data-stage="1" id="stage-gps">
+              GPS LOCATION
+            </button>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+            <button type="button" class="pipeline-step" role="tab" aria-selected="false" data-stage="2" id="stage-map">
+              3D MAP
+            </button>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+            <button type="button" class="pipeline-step pipeline-step-cyan is-active" role="tab" aria-selected="true" data-stage="3" id="stage-ai">
+              AI ANALYSIS
+            </button>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+            <button type="button" class="pipeline-step" role="tab" aria-selected="false" data-stage="4" id="stage-alert">
+              ALERT
+            </button>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+            <button type="button" class="pipeline-step pipeline-step-emerald" role="tab" aria-selected="false" data-stage="5" id="stage-verify">
+              HUMAN VERIFICATION
+            </button>
+          </div>
+          <p class="pipeline-caption" id="pipeline-caption" role="status" aria-live="polite">
+            <strong>AI Analysis:</strong> Python and OpenCV computer-vision models evaluate incoming imagery and multi-sensor readings to flag possible unusual situations — never acting alone on critical alerts.
+          </p>
+        </div>
+
+        <!-- Main Two-Column Solution Grid -->
+        <div class="solution-grid">
+          <!-- Left: Interactive Monitoring Dashboard -->
+          <div class="dashboard-shell" aria-label="Interactive SKYHELP monitoring dashboard simulation">
+            <div class="dashboard-topbar">
+              <div class="dash-brand">
+                <span class="dash-brand-title">SKYHELP · MONITORING DASHBOARD</span>
+                <span class="dash-sim-note">SIMULATED DEMO</span>
+              </div>
+              <button
+                type="button"
+                class="mode-badge mode-badge-auto"
+                id="dash-mode-badge"
+                aria-label="Current operating mode. Click to inspect or switch mode."
+              >
+                AUTOMATIC MODE
+              </button>
+            </div>
+
+            <div class="dashboard-body">
+              <aside class="dash-sidebar" role="tablist" aria-label="Dashboard views">
+                <button type="button" class="dash-nav-btn is-active" role="tab" aria-selected="true" aria-controls="panel-map" id="tab-map" data-panel="panel-map">
+                  Live 3D map
+                </button>
+                <button type="button" class="dash-nav-btn" role="tab" aria-selected="false" aria-controls="panel-drones" id="tab-drones" data-panel="panel-drones">
+                  Drones
+                </button>
+                <button type="button" class="dash-nav-btn" role="tab" aria-selected="false" aria-controls="panel-sensors" id="tab-sensors" data-panel="panel-sensors">
+                  Sensors
+                </button>
+                <button type="button" class="dash-nav-btn" role="tab" aria-selected="false" aria-controls="panel-alerts" id="tab-alerts" data-panel="panel-alerts">
+                  Alerts
+                  <span class="nav-count" id="alert-badge-count">1</span>
+                </button>
+                <button type="button" class="dash-nav-btn" role="tab" aria-selected="false" aria-controls="panel-reports" id="tab-reports" data-panel="panel-reports">
+                  Reports
+                </button>
+              </aside>
+
+              <div class="dash-content">
+                <!-- Panel 1: Live 3D Map -->
+                <div class="dash-panel is-active" id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+                  <div class="map-stage">
+                    <img
+                      src="assets/bihar-3d-map.jpg"
+                      alt="Holographic 3D terrain contour map visualization for Bihar sector monitoring"
+                      class="map-bg-img"
+                    />
+                    <div class="map-top-bar">
+                      <span class="map-badge" id="map-sector-label">BIHAR · 3D VIEW</span>
+                      <div class="sector-switcher" role="group" aria-label="Select simulated Bihar sector">
+                        <button type="button" class="sector-btn is-active" data-sector="patna" id="sector-patna">Patna</button>
+                        <button type="button" class="sector-btn" data-sector="gaya" id="sector-gaya">Gaya</button>
+                        <button type="button" class="sector-btn" data-sector="muzaffarpur" id="sector-muzaffarpur">Muzaffarpur</button>
+                      </div>
+                    </div>
+
+                    <!-- Interactive Drone Markers -->
+                    <button type="button" class="drone-pin drone-pin-1" data-drone="DRONE-1" id="marker-drone-1" aria-label="Inspect DRONE-1 telemetry">
+                      <span class="drone-pin-dot"></span>
+                      <span class="drone-pin-label">DRONE-1</span>
+                    </button>
+                    <button type="button" class="drone-pin drone-pin-2" data-drone="DRONE-2" id="marker-drone-2" aria-label="Inspect DRONE-2 telemetry">
+                      <span class="drone-pin-dot drone-pin-dot-emerald"></span>
+                      <span class="drone-pin-label">DRONE-2</span>
+                    </button>
+                    <button type="button" class="drone-pin drone-pin-3" data-drone="DRONE-3" id="marker-drone-3" aria-label="Inspect DRONE-3 telemetry">
+                      <span class="drone-pin-dot"></span>
+                      <span class="drone-pin-label">DRONE-3</span>
+                    </button>
+
+                    <!-- Telemetry Popover (hidden until a drone pin is clicked) -->
+                    <div class="drone-tooltip" id="drone-tooltip" hidden>
+                      <div class="drone-tooltip-head">
+                        <strong id="tooltip-drone-id">DRONE-1</strong>
+                        <button type="button" class="tooltip-close" id="tooltip-close" aria-label="Close drone telemetry">&times;</button>
+                      </div>
+                      <dl class="drone-tooltip-dl">
+                        <div><dt>Role</dt><dd id="tooltip-role">Mapping &amp; RGB</dd></div>
+                        <div><dt>Battery</dt><dd id="tooltip-battery" class="mono">84%</dd></div>
+                        <div><dt>Altitude</dt><dd id="tooltip-alt" class="mono">112 m</dd></div>
+                        <div><dt>GPS (demo)</dt><dd id="tooltip-gps" class="mono">25.5941, 85.1376</dd></div>
+                        <div><dt>Link</dt><dd id="tooltip-status">Connected</dd></div>
+                      </dl>
+                    </div>
+
+                    <!-- Beacon Ring for Active Hazard -->
+                    <span class="hazard-beacon" id="hazard-beacon" aria-hidden="true"></span>
+
+                    <!-- High-Contrast White Hazard Popup (Exact Match to Slide 2) -->
+                    <div class="hazard-popup" id="hazard-popup">
+                      <div class="hazard-popup-status">
+                        <span class="hazard-indicator" id="hazard-indicator" aria-hidden="true"></span>
+                        <span class="hazard-kicker" id="hazard-kicker">UNVERIFIED SIGNAL · SAMPLE</span>
+                      </div>
+                      <h3 class="hazard-title" id="hazard-title">Possible hazard · smoke signal</h3>
+                      <p class="hazard-sub" id="hazard-sub">Awaiting human verification</p>
+                      <div class="hazard-actions">
+                        <button type="button" class="hazard-btn-primary" id="verify-alert-btn">Verify Alert</button>
+                        <button type="button" class="hazard-btn-secondary" id="dismiss-alert-btn">Dismiss</button>
+                        <button type="button" class="hazard-btn-reset" id="reset-alert-btn" hidden>Reset Demo</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Panel 2: Drones Overview -->
+                <div class="dash-panel" id="panel-drones" role="tabpanel" aria-labelledby="tab-drones" hidden>
+                  <div class="dash-panel-header">
+                    <h3>Simulated Active Demo Units</h3>
+                    <span class="mono muted-xs">3 demo units · 30-drone long-term concept</span>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="dash-table">
+                      <thead>
+                        <tr>
+                          <th>Unit ID</th>
+                          <th>Mission Role</th>
+                          <th>Battery</th>
+                          <th>Signal</th>
+                          <th>Control State</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="drones-table-body"></tbody>
+                    </table>
+                  </div>
+                  <p class="dash-footnote">
+                    Demo telemetry only. Real multi-drone deployment requires qualified Remote Pilot Certificate holders, DGCA/Digital Sky permissions, and airspace clearance.
+                  </p>
+                </div>
+
+                <!-- Panel 3: Sensors Multi-Sensor Fusion -->
+                <div class="dash-panel" id="panel-sensors" role="tabpanel" aria-labelledby="tab-sensors" hidden>
+                  <div class="dash-panel-header">
+                    <h3>Multi-Sensor Fusion Snapshot</h3>
+                    <span class="mono muted-xs" id="sensor-sector-tag">Sector: Patna (demo)</span>
+                  </div>
+                  <div class="sensor-grid" id="sensor-grid"></div>
+                  <div class="fusion-note">
+                    <strong>False-Alarm Safeguard:</strong> SKYHELP correlates thermal, smoke, flame, gas, RGB imagery, and water-level readings together rather than triggering emergency alerts from a single sensor.
+                  </div>
+                </div>
+
+                <!-- Panel 4: Alerts & Human Verification Log -->
+                <div class="dash-panel" id="panel-alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+                  <div class="dash-panel-header">
+                    <h3>Emergency Alert Centre &amp; Audit History</h3>
+                    <span class="mono muted-xs">Human verification required</span>
+                  </div>
+                  <div class="alert-list" id="alert-log-list"></div>
+                </div>
+
+                <!-- Panel 5: Reports & Analytics -->
+                <div class="dash-panel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden>
+                  <div class="dash-panel-header">
+                    <h3>Monitoring History &amp; Sample Report</h3>
+                    <button type="button" class="btn btn-outline btn-xs" id="export-report-btn">
+                      Export Demo JSON
+                    </button>
+                  </div>
+                  <div class="reports-layout">
+                    <div class="report-chart-box">
+                      <p class="report-chart-title">Simulated Weekly Event Distribution</p>
+                      <div class="mini-bars" id="report-bars"></div>
+                    </div>
+                    <div class="report-meta-box">
+                      <p class="report-chart-title">Rural Offline Resilience</p>
+                      <p class="report-copy">
+                        When internet connectivity drops in remote villages, onboard and local client modules cache GPS tracks, sensor logs, and alert queues for automatic sync once connection returns.
+                      </p>
+                      <div class="report-stat-row">
+                        <div><span class="mono report-num" id="report-verified-count">0</span><span class="report-lbl">Verified This Session</span></div>
+                        <div><span class="mono report-num" id="report-mode-switches">0</span><span class="report-lbl">Control Switches</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Core Technologies + Live Feed Sample Data -->
+          <div class="solution-side">
+            <div class="side-panel">
+              <p class="panel-kicker">CORE TECHNOLOGIES</p>
+              <div class="tech-grid">
+                <div class="tech-chip">Camera-equipped drones</div>
+                <div class="tech-chip">GPS location data</div>
+                <div class="tech-chip">Fire &amp; smoke sensors</div>
+                <div class="tech-chip">Environmental sensors</div>
+                <div class="tech-chip">Temperature sensors</div>
+                <div class="tech-chip">Internet connectivity</div>
+                <div class="tech-chip">AI-assisted analysis</div>
+                <div class="tech-chip">Interactive 3D mapping</div>
+              </div>
+            </div>
+
+            <div class="side-panel">
+              <div class="live-feed-head">
+                <p class="panel-kicker">LIVE FEED · SAMPLE DATA</p>
+                <span class="sim-chip">SIMULATED</span>
+              </div>
+              <div class="feed-thumb-wrap">
+                <img
+                  src="assets/problem-village.jpg"
+                  alt="Sample aerial camera feed preview showing twilight riverside village and distant smoke"
+                  class="feed-thumb"
+                />
+                <span class="camera-view-badge">CAMERA VIEW</span>
+                <span class="camera-coords mono" id="feed-coords">25.59° N · 85.14° E</span>
+              </div>
+              <div class="feed-metrics">
+                <div class="metric-cell">
+                  <span class="metric-label">TEMPERATURE</span>
+                  <span class="metric-value mono" id="metric-temp">34 °C</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">SMOKE INDEX</span>
+                  <span class="metric-value metric-emerald" id="metric-smoke">Low</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">AIR QUALITY</span>
+                  <span class="metric-value metric-cyan" id="metric-aqi">Moderate</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: What Makes SKYHELP Unique? (Mirrors Slide 3) -->
+    <section class="section section-unique" id="unique" aria-labelledby="unique-heading">
+      <div class="container unique-grid">
+        <!-- Left Column: Drone Photo + Five Core Capabilities -->
+        <div class="unique-left">
+          <div class="unique-drone-frame">
+            <img
+              src="assets/unique-drone.jpg"
+              alt="Close-up of SKYHELP matte-black drone equipped with optical and thermal gimbal camera"
+              class="unique-drone-img"
+            />
+          </div>
+
+          <p class="panel-kicker unique-kicker">FIVE CORE CAPABILITIES</p>
+          <ul class="capability-list">
+            <li class="capability-item">
+              <span class="cap-node" aria-hidden="true"></span>
+              <div>
+                <h3>3D World Mapping</h3>
+                <p>Interactive geographical visualisation</p>
+              </div>
+            </li>
+            <li class="capability-item">
+              <span class="cap-node" aria-hidden="true"></span>
+              <div>
+                <h3>AI-Assisted Analysis</h3>
+                <p>Identifying possible unusual situations</p>
+              </div>
+            </li>
+            <li class="capability-item">
+              <span class="cap-node" aria-hidden="true"></span>
+              <div>
+                <h3>Smart Sensors</h3>
+                <p>Collecting environmental information</p>
+              </div>
+            </li>
+            <li class="capability-item">
+              <span class="cap-node" aria-hidden="true"></span>
+              <div>
+                <h3>GPS Integration</h3>
+                <p>Location-based monitoring information</p>
+              </div>
+            </li>
+            <li class="capability-item">
+              <span class="cap-node cap-node-emerald" aria-hidden="true"></span>
+              <div>
+                <h3>Unified Dashboard</h3>
+                <p>Connecting technologies in one platform</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Right Column: Two Operating Modes Comparison -->
+        <div class="unique-right">
+          <div class="unique-header">
+            <div class="brand-inline" aria-hidden="true">SKY<span>HELP</span></div>
+            <p class="eyebrow">03 · DIFFERENTIATION</p>
+            <h2 class="section-title section-title-md" id="unique-heading">
+              What Makes SKYHELP Unique?
+            </h2>
+            <p class="panel-kicker modes-kicker">TWO OPERATING MODES</p>
+          </div>
+
+          <div class="modes-compare">
+            <!-- Automatic Mode Card -->
+            <article class="mode-card mode-card-auto is-selected" id="card-auto-mode">
+              <div class="mode-card-top">
+                <span class="mode-pill mode-pill-cyan">DEFAULT</span>
+                <span class="mode-active-label mono" id="auto-status-label">ACTIVE</span>
+              </div>
+              <h3 class="mode-card-title">Automatic Mode</h3>
+
+              <div class="mini-flow mini-flow-cyan" aria-label="Automatic mode workflow">
+                <span>AI monitors &amp; analyses</span>
+                <span aria-hidden="true">→</span>
+                <span>Possible hazard alert</span>
+                <span aria-hidden="true">→</span>
+                <span>Authorised human verifies</span>
+              </div>
+
+              <ul class="mode-bullets">
+                <li>Default operating mode</li>
+                <li>AI assists monitoring and analysis</li>
+                <li>Possible hazard alerts generated</li>
+                <li>Information displayed automatically</li>
+                <li>Authorised humans verify important alerts</li>
+              </ul>
+
+              <button type="button" class="btn btn-primary btn-block" id="activate-auto-btn" disabled>
+                Active Default Mode
+              </button>
+            </article>
+
+            <!-- VS Badge -->
+            <div class="vs-badge" aria-hidden="true">VS</div>
+
+            <!-- Manual Control Mode Card -->
+            <article class="mode-card mode-card-manual" id="card-manual-mode">
+              <div class="mode-card-top">
+                <span class="mode-pill mode-pill-white">AUTHORISED OPERATORS</span>
+                <span class="mode-active-label mono" id="manual-status-label">LOCKED</span>
+              </div>
+              <h3 class="mode-card-title">Manual Control Mode</h3>
+
+              <div class="mini-flow mini-flow-white" aria-label="Manual control mode workflow">
+                <span>Identity &amp; permissions verified</span>
+                <span aria-hidden="true">→</span>
+                <span>Access is logged</span>
+                <span aria-hidden="true">→</span>
+                <span>Safety limits stay active</span>
+              </div>
+
+              <ul class="mode-bullets">
+                <li>Available to authorised operators</li>
+                <li>Operator identity and access permissions verified</li>
+                <li>Control access is logged</li>
+                <li>Safety restrictions remain active</li>
+              </ul>
+
+              <button type="button" class="btn btn-outline btn-block" id="request-manual-btn">
+                Request Manual Control (Demo)
+              </button>
+            </article>
+          </div>
+
+          <p class="legal-footnote">
+            Real drone operations require qualified operators, legal permissions and safety assessments.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Potential Impact & Beneficiaries (Mirrors Slide 4) -->
+    <section class="section section-impact" id="impact" aria-labelledby="impact-heading">
+      <div class="split-panel split-impact">
+        <div class="impact-left">
+          <img
+            src="assets/impact-agriculture.jpg"
+            alt="Twilight aerial photograph of green agricultural farmland connected by solar-powered sensor relay poles and cyan mesh links"
+            class="impact-photo"
+          />
+          <div class="impact-edge-fade" aria-hidden="true"></div>
+        </div>
+
+        <div class="impact-right">
+          <div class="brand-inline" aria-hidden="true">SKY<span>HELP</span></div>
+          <p class="eyebrow">04 · REAL-WORLD APPLICATIONS</p>
+          <h2 class="section-title section-title-md" id="impact-heading">
+            Potential Impact &amp; Beneficiaries
+          </h2>
+
+          <p class="panel-kicker">WHO COULD BENEFIT</p>
+          <div class="beneficiary-grid">
+            <article class="beneficiary-card">
+              <span class="card-dot card-dot-cyan" aria-hidden="true"></span>
+              <h3>Disaster Management</h3>
+              <p>Supporting authorised response teams</p>
+            </article>
+            <article class="beneficiary-card">
+              <span class="card-dot card-dot-emerald" aria-hidden="true"></span>
+              <h3>Fire Monitoring</h3>
+              <p>Possible fire and smoke signals for human verification</p>
+            </article>
+            <article class="beneficiary-card">
+              <span class="card-dot card-dot-cyan" aria-hidden="true"></span>
+              <h3>Agriculture</h3>
+              <p>Monitoring agricultural areas</p>
+            </article>
+            <article class="beneficiary-card">
+              <span class="card-dot card-dot-cyan" aria-hidden="true"></span>
+              <h3>Rural Communities</h3>
+              <p>Improving visibility of remote locations</p>
+            </article>
+            <article class="beneficiary-card">
+              <span class="card-dot card-dot-cyan" aria-hidden="true"></span>
+              <h3>Elderly &amp; Persons with Disabilities</h3>
+              <p>Exploring future assistance assessment systems</p>
+            </article>
+            <article class="beneficiary-card">
+              <span class="card-dot card-dot-emerald" aria-hidden="true"></span>
+              <h3>Government &amp; Response Agencies</h3>
+              <p>A centralised monitoring dashboard</p>
+            </article>
+          </div>
+
+          <p class="panel-kicker features-kicker">APP FEATURES</p>
+          <div class="app-features-grid">
+            <span class="feature-pill">Emergency Alert Centre</span>
+            <span class="feature-pill">Multi-user access</span>
+            <span class="feature-pill">Operator dashboard</span>
+            <span class="feature-pill">Monitoring history</span>
+            <span class="feature-pill">Reports &amp; analytics</span>
+            <span class="feature-pill">Privacy &amp; access control</span>
+          </div>
+
+          <p class="legal-footnote">
+            Potential applications, subject to evaluation, legal permissions and expert review.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Feasibility & Future Scope (Mirrors Slide 5) -->
+    <section class="section section-future" id="future" aria-labelledby="future-heading">
+      <div class="container future-grid">
+        <!-- Left: Stages 1 & 2 Roadmap + Vision Quote -->
+        <div class="future-left">
+          <div class="brand-inline" aria-hidden="true">SKY<span>HELP</span></div>
+          <p class="eyebrow">05 · PHASED ROADMAP</p>
+          <h2 class="section-title section-title-md" id="future-heading">
+            Feasibility &amp; Future Scope
+          </h2>
+
+          <div class="roadmap-timeline">
+            <article class="roadmap-stage">
+              <span class="stage-node stage-node-cyan" aria-hidden="true"></span>
+              <p class="stage-kicker stage-kicker-cyan">STAGE 1</p>
+              <h3 class="stage-title">Software Prototype</h3>
+              <ul class="stage-subgrid">
+                <li>Web dashboard</li>
+                <li>Sample GPS and sensor data</li>
+                <li>Simulated 3D geographical environment</li>
+                <li>AI-assisted alert demonstration</li>
+              </ul>
+            </article>
+
+            <article class="roadmap-stage">
+              <span class="stage-node stage-node-emerald" aria-hidden="true"></span>
+              <p class="stage-kicker stage-kicker-emerald">STAGE 2</p>
+              <h3 class="stage-title">Technology Development</h3>
+              <ul class="stage-subgrid">
+                <li>AI-assisted image analysis</li>
+                <li>Automatic &amp; manual mode interface</li>
+                <li>Improved 3D mapping</li>
+                <li>Expert evaluation</li>
+                <li>Sensor-data integration</li>
+              </ul>
+            </article>
+          </div>
+
+          <blockquote class="vision-quote">
+            “Building a smarter, safer and more connected future through intelligent technology.”
+          </blockquote>
+        </div>
+
+        <!-- Right: Bihar 3D Network Map + 30 Drones Bar Chart -->
+        <div class="future-right">
+          <div class="bihar-map-card">
+            <img
+              src="assets/bihar-network-map.jpg"
+              alt="Holographic 3D extruded terrain map of Bihar glowing emerald green with cyan Ganges river and connected regional hub nodes"
+              class="bihar-map-img"
+            />
+            <span class="map-overlay-badge">Conceptual network · Bihar</span>
+
+            <!-- Subtle Hub Pins Aligned to Glowing Map Nodes -->
+            <button type="button" class="hub-pin hub-north" data-hub="North Bihar" aria-label="North Bihar conceptual hub">
+              <span class="hub-dot"></span><span class="hub-tag">North Bihar</span>
+            </button>
+            <button type="button" class="hub-pin hub-patna" data-hub="Patna Central" aria-label="Patna Central conceptual hub">
+              <span class="hub-dot hub-dot-cyan"></span><span class="hub-tag">Patna Hub</span>
+            </button>
+            <button type="button" class="hub-pin hub-west" data-hub="West Bihar" aria-label="West Bihar conceptual hub">
+              <span class="hub-dot"></span><span class="hub-tag">West Bihar</span>
+            </button>
+            <button type="button" class="hub-pin hub-south" data-hub="South Bihar" aria-label="South Bihar conceptual hub">
+              <span class="hub-dot"></span><span class="hub-tag">South Bihar</span>
+            </button>
+            <button type="button" class="hub-pin hub-east" data-hub="East Bihar" aria-label="East Bihar conceptual hub">
+              <span class="hub-dot"></span><span class="hub-tag">East Bihar</span>
+            </button>
+
+            <div class="hub-info-bar" id="hub-info-bar" role="status" aria-live="polite">
+              Select a hub on the conceptual map to view regional role.
+            </div>
+          </div>
+
+          <div class="fleet-card">
+            <p class="stage-kicker stage-kicker-emerald">STAGE 3 · LONG-TERM VISION (CONCEPTUAL)</p>
+            <div class="fleet-headline">
+              <span class="fleet-big-num">30 DRONES</span>
+              <span class="fleet-sub-label">LONG-TERM VISION</span>
+            </div>
+
+            <!-- Proportional Stacked Bar Chart (12 + 6 + 6 + 3 + 3 = 30) -->
+            <div class="stacked-bar" role="group" aria-label="Conceptual 30-drone fleet distribution">
+              <button type="button" class="bar-seg seg-mapping" style="width: 40%" data-fleet="0" aria-label="12 Mapping and Monitoring drones (40%)"></button>
+              <button type="button" class="bar-seg seg-fire" style="width: 20%" data-fleet="1" aria-label="6 Fire and Emergency Monitoring drones (20%)"></button>
+              <button type="button" class="bar-seg seg-agri" style="width: 20%" data-fleet="2" aria-label="6 Agricultural Monitoring drones (20%)"></button>
+              <button type="button" class="bar-seg seg-medical" style="width: 10%" data-fleet="3" aria-label="3 Future Medical and Logistics Pilot Concept drones (10%)"></button>
+              <button type="button" class="bar-seg seg-backup" style="width: 10%" data-fleet="4" aria-label="3 Training and Backup drones (10%)"></button>
+            </div>
+
+            <ul class="fleet-legend" id="fleet-legend">
+              <li class="legend-row" data-fleet="0" tabindex="0">
+                <span class="legend-swatch seg-mapping" aria-hidden="true"></span>
+                <span class="legend-count mono">12</span>
+                <span class="legend-name">Mapping &amp; Monitoring</span>
+                <span class="legend-pct mono">40%</span>
+              </li>
+              <li class="legend-row" data-fleet="1" tabindex="0">
+                <span class="legend-swatch seg-fire" aria-hidden="true"></span>
+                <span class="legend-count mono">6</span>
+                <span class="legend-name">Fire &amp; Emergency Monitoring</span>
+                <span class="legend-pct mono">20%</span>
+              </li>
+              <li class="legend-row" data-fleet="2" tabindex="0">
+                <span class="legend-swatch seg-agri" aria-hidden="true"></span>
+                <span class="legend-count mono">6</span>
+                <span class="legend-name">Agricultural Monitoring</span>
+                <span class="legend-pct mono">20%</span>
+              </li>
+              <li class="legend-row" data-fleet="3" tabindex="0">
+                <span class="legend-swatch seg-medical" aria-hidden="true"></span>
+                <span class="legend-count mono">3</span>
+                <span class="legend-name">Future Medical &amp; Logistics Pilot Concepts</span>
+                <span class="legend-pct mono">10%</span>
+              </li>
+              <li class="legend-row" data-fleet="4" tabindex="0">
+                <span class="legend-swatch seg-backup" aria-hidden="true"></span>
+                <span class="legend-count mono">3</span>
+                <span class="legend-name">Training &amp; Backup</span>
+                <span class="legend-pct mono">10%</span>
+              </li>
+            </ul>
+
+            <p class="fleet-detail-note" id="fleet-detail-note">
+              Hover or select any category above to inspect its planned role. Total conceptual fleet: <strong>30 drones</strong> (not currently purchased or operational).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Technical Blueprint, Cost Estimates & Responsible AI (From ChatGPT Research Notes) -->
+    <section class="section section-specs" id="specs" aria-labelledby="specs-heading">
+      <div class="container">
+        <div class="specs-head">
+          <div>
+            <p class="eyebrow">06 · ARCHITECTURE &amp; PLANNING</p>
+            <h2 class="section-title section-title-md" id="specs-heading">
+              Technical Blueprint &amp; Responsible Innovation
+            </h2>
+            <p class="section-subtitle">
+              Supporting system design, planning estimates, compliance safeguards, and student-founder roadmap behind SKYHELP.
+            </p>
+          </div>
+
+          <div class="specs-tabs" role="tablist" aria-label="Technical blueprint sections">
+            <button type="button" class="specs-tab is-active" role="tab" aria-selected="true" aria-controls="specs-stack" id="tab-specs-stack">Software Stack</button>
+            <button type="button" class="specs-tab" role="tab" aria-selected="false" aria-controls="specs-hardware" id="tab-specs-hardware">Hardware &amp; Cost</button>
+            <button type="button" class="specs-tab" role="tab" aria-selected="false" aria-controls="specs-safety" id="tab-specs-safety">Safety &amp; Legal</button>
+            <button type="button" class="specs-tab" role="tab" aria-selected="false" aria-controls="specs-startup" id="tab-specs-startup">Startup Journey</button>
+          </div>
+        </div>
+
+        <div class="specs-panel is-active" id="specs-stack" role="tabpanel" aria-labelledby="tab-specs-stack">
+          <div class="specs-grid-3">
+            <div class="spec-card">
+              <p class="spec-label">3D DIGITAL TWIN</p>
+              <h3>Cesium + Unity (+ Unreal Later)</h3>
+              <p>Cesium supplies real geographical elevation, rivers, and terrain coordinates; Unity hosts the interactive 3D world and operator UI. Unreal Engine is reserved for later high-realism fire and flood training simulations.</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">AI &amp; COMPUTER VISION</p>
+              <h3>Python &amp; OpenCV Pipeline</h3>
+              <p>Processes RGB imagery alongside thermal, smoke, flame, gas, and water-level sensor telemetry to highlight possible hazards while routing final decisions to authorised human teams.</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">APPS, IOT &amp; OFFLINE SYNC</p>
+              <h3>Flutter · Firebase · MQTT</h3>
+              <p>Lightweight MQTT messaging streams telemetry, Firebase supports role-based accounts and alerts, and local caching maintains offline continuity in low-connectivity rural areas until sync resumes.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="specs-panel" id="specs-hardware" role="tabpanel" aria-labelledby="tab-specs-hardware" hidden>
+          <div class="specs-grid-3">
+            <div class="spec-card">
+              <p class="spec-label">OPTION A · STARTING STAGE</p>
+              <h3 class="mono">₹10,000 – ₹25,000</h3>
+              <p>Software Demonstration Prototype: web dashboard, simulated 3D Bihar map, sample GPS and sensor telemetry, fire/smoke alert demo, and basic UI. Hardware drone purchase is <strong>₹0</strong> at student-concept stage (initial self-learning budget ₹0–₹8,000).</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">OPTION B · INTERMEDIATE</p>
+              <h3 class="mono">₹55,000 – ₹1,35,000</h3>
+              <p>Basic Physical Prototype: airframe, motors/ESC, Pixhawk-class flight controller, GPS, standard RGB camera, basic smoke/temp sensors, and live mapping link (excludes dedicated thermal camera).</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">OPTION C · FULL PROTOTYPE</p>
+              <h3 class="mono">₹1,03,000 – ₹1,90,000</h3>
+              <p>Complete SKYHELP 3D Prototype: RGB + thermal camera (~₹47k–₹55k FPV thermal estimate), flame/smoke/temp/gas sensors, LiDAR obstacle sensing, onboard computer, and 3D Digital Twin integration. Planning estimates only; excludes labour &amp; 10% contingency.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="specs-panel" id="specs-safety" role="tabpanel" aria-labelledby="tab-specs-safety" hidden>
+          <div class="specs-grid-3">
+            <div class="spec-card">
+              <p class="spec-label">INDIAN AVIATION COMPLIANCE</p>
+              <h3>Drone Rules 2021 &amp; DGCA</h3>
+              <p>Any future physical deployment requires Digital Sky / eGCA registration, airspace permissions, insurance coverage, and qualified Remote Pilot Certificate holders operating within legal boundaries.</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">HUMAN-IN-THE-LOOP AI</p>
+              <h3>Support, Never Replace</h3>
+              <p>AI flags possible smoke, fire, or environmental anomalies strictly as decision support. Authorised humans verify every important alert before emergency dispatch or supervised response.</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">PRIVACY &amp; ACCESS CONTROL</p>
+              <h3>Logged Multi-User Roles</h3>
+              <p>Separate permissions for Admin, Authorised Operator, and Viewer roles protect camera feeds and location logs. Every manual control handover is authenticated, single-operator, and audit-logged.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="specs-panel" id="specs-startup" role="tabpanel" aria-labelledby="tab-specs-startup" hidden>
+          <div class="specs-grid-3">
+            <div class="spec-card">
+              <p class="spec-label">STUDENT-LED INNOVATION</p>
+              <h3>Class 9 Concept · Adult Governance</h3>
+              <p>Developed as a student innovation pitch with a beginner-friendly 12-week learning track (Python → Web Dashboard → Cesium → Unity). Legal registration, contracts, funding, and drone ops remain under adult/mentor supervision.</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">ECOSYSTEM CONTEXT</p>
+              <h3>Bihar Start-Up Policy 2022</h3>
+              <p>Aligned with Bihar’s startup ecosystem (incubators &amp; eligibility-based seed support up to ₹10 lakh interest-free loan under policy milestones) and future student innovation showcases.</p>
+            </div>
+            <div class="spec-card">
+              <p class="spec-label">LONG-TERM BUSINESS MODEL</p>
+              <h3>Services, SaaS &amp; Contracts</h3>
+              <p>Designed around three sustainable pillars once validated: Drone-as-a-Service monitoring, 3D dashboard software subscriptions, and institutional/disaster-management partnerships.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-text">SKY<span>HELP</span></span>
+        <p class="footer-tagline">Connecting Technology with Human Assistance.</p>
+        <p class="footer-vision">“Building a smarter, safer and more connected future through intelligent technology.”</p>
+      </div>
+
+      <div class="footer-links">
+        <a href="#problem">Problem</a>
+        <a href="#solution">Solution</a>
+        <a href="#unique">Uniqueness</a>
+        <a href="#impact">Impact</a>
+        <a href="#future">Future Scope</a>
+        <a href="#specs">Tech &amp; Plan</a>
+      </div>
+
+      <div class="footer-disclaimer">
+        <p>
+          <strong>Concept Prototype Disclaimer:</strong> SKYHELP is a student-led innovation concept and software prototype — not yet operational. All dashboard readings, GPS coordinates, live camera previews, and 30-drone fleet figures represent simulated or conceptual planning data. Real drone operations require qualified operators, legal permissions, and safety assessments.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal: Manual Control Operator Authorisation Gate -->
+  <div class="modal-backdrop" id="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">SIMULATED ACCESS GATE</p>
+          <h3 id="manual-modal-title">Manual Control Verification</h3>
+        </div>
+        <button type="button" class="modal-close" id="manual-modal-close" aria-label="Close modal">&times;</button>
+      </div>
+      <p class="modal-copy">
+        Manual control is restricted to verified, authorised operators. Confirm identity and safety requirements below to simulate unlocking Manual Control Mode on the dashboard.
+      </p>
+
+      <form id="manual-auth-form" class="auth-form">
+        <label class="form-field">
+          <span>Operator ID (simulated)</span>
+          <input type="text" id="operator-id-input" value="OP-BR-042" required maxlength="32" />
+        </label>
+        <label class="form-field">
+          <span>Access Role</span>
+          <select id="operator-role-select">
+            <option value="Authorised Operator">Authorised Operator (Control Allowed)</option>
+            <option value="Admin">Admin (Supervisor + Control Allowed)</option>
+            <option value="Viewer">Viewer (Read-Only — Blocked from Manual)</option>
+          </select>
+        </label>
+
+        <label class="check-field">
+          <input type="checkbox" id="safety-check-1" required />
+          <span>I confirm legal permissions, airspace clearance, and qualified supervision (simulated).</span>
+        </label>
+        <label class="check-field">
+          <input type="checkbox" id="safety-check-2" required />
+          <span>I acknowledge single-operator control logging and active safety restrictions.</span>
+        </label>
+
+        <p class="form-error" id="manual-auth-error" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="manual-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="manual-modal-submit">Verify &amp; Log Access</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Interactive 6-Slide Pitch Deck Overlay -->
+  <div class="pitch-overlay" id="pitch-overlay" role="dialog" aria-modal="true" aria-label="Interactive SKYHELP Pitch Deck" hidden>
+    <div class="pitch-topbar">
+      <span class="brand-text">SKY<span>HELP</span></span>
+      <span class="pitch-counter mono" id="pitch-counter">1 / 6</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-pitch-btn">Exit Pitch Mode (Esc)</button>
+    </div>
+
+    <div class="pitch-stage" id="pitch-stage" aria-live="polite"></div>
+
+    <div class="pitch-controls">
+      <button type="button" class="btn btn-outline btn-sm" id="pitch-prev-btn">← Previous</button>
+      <div class="pitch-dots" id="pitch-dots" role="tablist" aria-label="Select slide"></div>
+      <button type="button" class="btn btn-primary btn-sm" id="pitch-next-btn">Next →</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
