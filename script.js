@@ -1,6 +1,6 @@
 /* ============================================================================
-   SKYHELP GCS — Autonomous & Manual Drone Control Engine (Browser Simulation)
-   Modular TelemetryAdapter included for future WebSocket / MAVLink hardware.
+   SKYHELP AI · 3D GCS — Autonomous Fleet Engine, WebGL 3D Holographic Twin,
+   Strict SHA-256 Prototype Auth + RBAC, and Local AI Commander Orchestrator
    ============================================================================ */
 
 (() => {
@@ -13,14 +13,12 @@
 
   const SECTORS = {
     patna: {
-      name: 'Patna Sector',
-      baseLat: 25.5941,
-      baseLon: 85.1376,
-      wind: '4.2 m/s NE',
+      name: 'Patna Sector', seed: 1.4, ridgeBoost: 1.05,
+      baseLat: 25.5941, baseLon: 85.1376, wind: '4.2 m/s NE',
       riverPts: [[0, 290], [180, 250], [360, 310], [540, 290], [740, 355], [1000, 325]],
       villages: [
-        { x: 245, y: 415, r: 44, label: 'Danapur Village' },
-        { x: 530, y: 385, r: 38, label: 'Patna East' },
+        { x: 245, y: 415, r: 44, label: 'Danapur' },
+        { x: 530, y: 385, r: 38, label: 'Patna Hub' },
         { x: 755, y: 215, r: 34, label: 'River North' }
       ],
       fields: [
@@ -29,39 +27,45 @@
         { x: 600, y: 430, w: 200, h: 110 },
         { x: 140, y: 490, w: 185, h: 80 }
       ],
+      hubs: [
+        { x: 210, y: 190, label: 'WEST NODE' },
+        { x: 500, y: 330, label: 'PATNA CENTRAL' },
+        { x: 800, y: 230, label: 'EAST NODE' }
+      ],
       initialHazards: [
-        { id: 'HZ-101', type: 'Smoke / Fire Signal', x: 735, y: 185, radius: 75, intensity: 0.9, status: 'PENDING', detected: true, detectedBy: 'DRONE-2' }
+        { id: 'HZ-101', type: 'Smoke / Fire Signal', x: 735, y: 185, radius: 75, intensity: 0.9, status: 'PENDING', detected: true, detectedBy: 'DRONE-2', aiAssigned: false }
       ]
     },
     gaya: {
-      name: 'Gaya Sector',
-      baseLat: 24.7955,
-      baseLon: 84.9994,
-      wind: '5.8 m/s W',
+      name: 'Gaya Sector', seed: 3.1, ridgeBoost: 1.32,
+      baseLat: 24.7955, baseLon: 84.9994, wind: '5.8 m/s W',
       riverPts: [[140, 0], [260, 180], [420, 310], [460, 480], [540, 640]],
       villages: [
         { x: 500, y: 330, r: 46, label: 'Gaya Hub' },
         { x: 260, y: 470, r: 32, label: 'Bodh South' },
-        { x: 790, y: 175, r: 34, label: 'Hillside Outpost' }
+        { x: 790, y: 175, r: 34, label: 'Hill Ridge' }
       ],
       fields: [
         { x: 90, y: 200, w: 140, h: 120 },
         { x: 620, y: 360, w: 210, h: 140 },
         { x: 320, y: 80, w: 160, h: 80 }
       ],
+      hubs: [
+        { x: 260, y: 470, label: 'SOUTH NODE' },
+        { x: 500, y: 330, label: 'GAYA CENTRAL' },
+        { x: 790, y: 175, label: 'RIDGE NODE' }
+      ],
       initialHazards: [
-        { id: 'HZ-201', type: 'High Heat Spike', x: 795, y: 195, radius: 82, intensity: 0.95, status: 'PENDING', detected: true, detectedBy: 'DRONE-2' }
+        { id: 'HZ-201', type: 'High Heat Spike', x: 795, y: 195, radius: 82, intensity: 0.95, status: 'PENDING', detected: true, detectedBy: 'DRONE-2', aiAssigned: false }
       ]
     },
     muzaffarpur: {
-      name: 'Muzaffarpur Sector',
-      baseLat: 26.1197,
-      baseLon: 85.3910,
-      wind: '3.1 m/s SE',
+      name: 'Muzaffarpur Sector', seed: 5.7, ridgeBoost: 0.9,
+      baseLat: 26.1197, baseLon: 85.3910, wind: '3.1 m/s SE',
       riverPts: [[0, 185], [220, 240], [440, 195], [690, 265], [1000, 215]],
       villages: [
         { x: 485, y: 350, r: 42, label: 'Muz. Central' },
-        { x: 210, y: 145, r: 36, label: 'Embankment N' },
+        { x: 210, y: 145, r: 36, label: 'North Bank' },
         { x: 745, y: 465, r: 38, label: 'Orchard Belt' }
       ],
       fields: [
@@ -69,13 +73,17 @@
         { x: 620, y: 90, w: 220, h: 90 },
         { x: 350, y: 470, w: 190, h: 95 }
       ],
+      hubs: [
+        { x: 210, y: 145, label: 'NORTH NODE' },
+        { x: 485, y: 350, label: 'MUZ CENTRAL' },
+        { x: 745, y: 465, label: 'ORCHARD NODE' }
+      ],
       initialHazards: [
-        { id: 'HZ-301', type: 'Water Level Watch', x: 235, y: 235, radius: 78, intensity: 0.72, status: 'PENDING', detected: true, detectedBy: 'DRONE-3' }
+        { id: 'HZ-301', type: 'Water Level Watch', x: 235, y: 235, radius: 78, intensity: 0.72, status: 'PENDING', detected: true, detectedBy: 'DRONE-3', aiAssigned: false }
       ]
     }
   };
 
-  // Default autonomous patrol patterns
   const DEFAULT_PATROLS = {
     'DRONE-1': [
       { x: 220, y: 165, alt: 95 },
@@ -98,47 +106,78 @@
   };
 
   // --------------------------------------------------------------------------
-  // State
+  // SHA-256 Passcode Hashing & Client-Side Demo User Directory
+  // (Demo only — production deployments must verify credentials on a server!)
+  // --------------------------------------------------------------------------
+  async function sha256Hex(text) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Fallback deterministic hash for insecure file:// contexts
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `fallback-${(h >>> 0).toString(16)}`;
+  }
+
+  let userDirectory = [];
+  async function seedUsers() {
+    userDirectory = [
+      { id: 'OP-BR-042', role: 'Authorised Operator', hash: await sha256Hex('skyhelp-op'), builtIn: true },
+      { id: 'ADMIN-01', role: 'Admin', hash: await sha256Hex('skyhelp-admin'), builtIn: true }
+    ];
+    renderAdminUsers();
+  }
+
+  let failedAttempts = 0;
+  let lockoutUntil = 0;
+  let sessionExpiresAt = 0;
+  const SESSION_MS = 10 * 60 * 1000;
+
+  // --------------------------------------------------------------------------
+  // Application State
   // --------------------------------------------------------------------------
   let sectorKey = 'patna';
-  let view3D = false;
-  let camMode = 'rgb';
-  let activeTool = 'goto'; // 'goto' | 'waypoint' | 'hazard'
   let simPaused = false;
   let estopActive = false;
-  let zoom = 1;
+  let camMode = 'rgb';
+  let activeTool = 'goto';
   let manualSpeedLimit = 14;
   let gimbalPitch = -45;
   let clockTick = 0;
+  let aiTickAcc = 0;
 
-  let operator = { id: 'GUEST', role: 'Viewer' }; // 'Viewer' | 'Authorised Operator' | 'Admin'
-  let pendingManualDroneId = null;
+  let operator = { id: 'GUEST', role: 'Viewer' };
+  let pendingAction = null;
 
   let drones = [];
   let hazards = [];
   let logs = [];
   let nextHazardSeq = 400;
-
   let selectedDroneId = 'DRONE-1';
+
   let keys = new Set();
-  let leftStick = { x: 0, y: 0 };   // x=yaw, y=alt (up negative on screen)
-  let rightStick = { x: 0, y: 0 };  // x=east/west, y=north/south
-
-  // Hardware Link Adapter (Simulation active by default; WebSocket ready)
+  let leftStick = { x: 0, y: 0 };
+  let rightStick = { x: 0, y: 0 };
   let wsClient = null;
-  let linkMode = 'SIM'; // 'SIM' | 'WS'
+  let linkMode = 'SIM';
 
-  // DOM helpers
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-  const mapCanvas = $('#tactical-canvas');
-  const mapCtx = mapCanvas.getContext('2d');
+  const terrainCanvas = $('#terrain3d-canvas');
+  const hudCanvas = $('#hud-canvas');
+  const hudCtx = hudCanvas.getContext('2d');
   const camCanvas = $('#camera-canvas');
   const camCtx = camCanvas.getContext('2d');
 
+  const terrain = new window.Terrain3DEngine(terrainCanvas, WORLD_W, WORLD_H);
+
   // --------------------------------------------------------------------------
-  // Helpers & Logging
+  // Utility Helpers
   // --------------------------------------------------------------------------
   function nowTime() {
     return new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -146,7 +185,7 @@
 
   function addLog(tag, msg, level = 'info') {
     logs.unshift({ time: nowTime(), tag, msg, level });
-    if (logs.length > 80) logs.pop();
+    if (logs.length > 100) logs.pop();
     renderLogs();
   }
 
@@ -156,26 +195,35 @@
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2800);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
   }
 
   function worldToLatLon(wx, wy) {
     const s = SECTORS[sectorKey];
-    const lat = s.baseLat + ((HOME_BASE.y - wy) / 640) * 0.085;
-    const lon = s.baseLon + ((wx - HOME_BASE.x) / 1000) * 0.145;
-    return { lat, lon };
+    return {
+      lat: s.baseLat + ((HOME_BASE.y - wy) / 640) * 0.085,
+      lon: s.baseLon + ((wx - HOME_BASE.x) / 1000) * 0.145
+    };
   }
 
   function getSelectedDrone() {
     return drones.find((d) => d.id === selectedDroneId) || drones[0];
   }
 
-  function cloneWaypoints(list) {
-    return list.map((w) => ({ x: w.x, y: w.y, alt: w.alt || 95 }));
+  function isAuth() {
+    return operator.role === 'Authorised Operator' || operator.role === 'Admin';
   }
 
-  function hasControlPermission() {
-    return operator.role === 'Authorised Operator' || operator.role === 'Admin';
+  function isAdmin() {
+    return operator.role === 'Admin';
+  }
+
+  function touchSession() {
+    if (isAuth()) sessionExpiresAt = Date.now() + SESSION_MS;
+  }
+
+  function cloneWaypoints(list) {
+    return list.map((w) => ({ x: w.x, y: w.y, alt: w.alt || 95 }));
   }
 
   function normalizeAngle(rad) {
@@ -184,7 +232,6 @@
     return rad;
   }
 
-  // Forward telemetry/command hook (MAVLink / WebSocket adapter ready)
   function emitCommand(payload) {
     if (linkMode === 'WS' && wsClient && wsClient.readyState === WebSocket.OPEN) {
       wsClient.send(JSON.stringify({ ...payload, operatorId: operator.id, ts: Date.now() }));
@@ -192,7 +239,141 @@
   }
 
   // --------------------------------------------------------------------------
-  // Initialization
+  // Strict Auth Gate
+  // --------------------------------------------------------------------------
+  const authModal = $('#auth-modal');
+
+  function openAuthModal(cb = null, reason = '') {
+    pendingAction = cb;
+    const errEl = $('#auth-error');
+    if (reason) {
+      errEl.textContent = reason;
+      errEl.hidden = false;
+    } else {
+      errEl.hidden = true;
+    }
+    authModal.hidden = false;
+    $('#auth-operator-id').focus();
+  }
+
+  function requireAuth(role = 'op', cb = null) {
+    if (role === 'admin' && isAdmin()) { touchSession(); return true; }
+    if (role !== 'admin' && isAuth()) { touchSession(); return true; }
+    const msg = role === 'admin' ? 'Admin authentication required for this action.' : 'Authentication required — sign in to manage drones.';
+    addLog('AUTH-GATE', `Blocked unauthenticated action (${role}).`, 'warn');
+    openAuthModal(cb, msg);
+    return false;
+  }
+
+  function signOut(reason = 'Locked by user') {
+    if (isAuth()) {
+      drones.forEach((d) => { if (d.mode === 'MANUAL') d.mode = 'AUTO'; });
+      addLog('AUTH', `${operator.id} signed out (${reason}). Returned manual units to AUTO.`);
+    }
+    operator = { id: 'GUEST', role: 'Viewer' };
+    sessionExpiresAt = 0;
+    syncUI();
+    renderAdminUsers();
+    showToast('Session locked — Read-Only mode');
+  }
+
+  $('#operator-auth-btn').addEventListener('click', () => openAuthModal(null, ''));
+  $('#signout-btn').addEventListener('click', () => signOut('Manual lock'));
+  $('#auth-modal-close').addEventListener('click', () => { authModal.hidden = true; pendingAction = null; });
+  $('#auth-cancel-btn').addEventListener('click', () => { authModal.hidden = true; pendingAction = null; });
+  authModal.addEventListener('click', (e) => {
+    if (e.target === authModal) { authModal.hidden = true; pendingAction = null; }
+  });
+
+  $('#auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#auth-error');
+    const now = Date.now();
+    if (now < lockoutUntil) {
+      const wait = Math.ceil((lockoutUntil - now) / 1000);
+      errEl.textContent = `Too many failed attempts. Try again in ${wait}s.`;
+      errEl.hidden = false;
+      return;
+    }
+
+    const uid = $('#auth-operator-id').value.trim().toUpperCase();
+    const pass = $('#auth-passcode').value;
+    const hash = await sha256Hex(pass);
+    const match = userDirectory.find((u) => u.id === uid && u.hash === hash);
+
+    if (!match) {
+      failedAttempts += 1;
+      addLog('AUTH-FAIL', `Invalid login attempt for "${uid}" (${failedAttempts}/3).`, 'danger');
+      if (failedAttempts >= 3) {
+        lockoutUntil = Date.now() + 15000;
+        failedAttempts = 0;
+        errEl.textContent = '3 failed attempts — login temporarily locked for 15 seconds.';
+      } else {
+        errEl.textContent = `Invalid User ID or Passcode (${failedAttempts}/3).`;
+      }
+      errEl.hidden = false;
+      return;
+    }
+
+    failedAttempts = 0;
+    operator = { id: match.id, role: match.role };
+    touchSession();
+    $('#auth-passcode').value = '';
+    errEl.hidden = true;
+    authModal.hidden = true;
+
+    addLog('AUTH-OK', `${match.id} signed in as ${match.role}. Management unlocked.`);
+    showToast(`Signed in: ${match.id} (${match.role})`);
+
+    const cb = pendingAction;
+    pendingAction = null;
+    syncUI();
+    renderAdminUsers();
+    if (cb) cb();
+  });
+
+  // Admin User Management
+  function renderAdminUsers() {
+    const adminOn = isAdmin();
+    $('#admin-lock-note').textContent = adminOn ? 'UNLOCKED' : 'ADMIN ONLY';
+    $('#admin-add-form').hidden = !adminOn;
+
+    $('#admin-user-list').innerHTML = userDirectory.map((u) => `
+      <div class="admin-user-row">
+        <span><strong>${u.id}</strong> · ${u.role}</span>
+        ${adminOn && !u.builtIn ? `<button type="button" class="admin-revoke-btn" data-revoke-id="${u.id}">Revoke</button>` : `<span class="muted-xs">${u.builtIn ? 'Core' : 'Locked'}</span>`}
+      </div>
+    `).join('');
+
+    $$('[data-revoke-id]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!requireAuth('admin')) return;
+        userDirectory = userDirectory.filter((u) => u.id !== b.dataset.revokeId);
+        addLog('ADMIN', `${operator.id} revoked operator account ${b.dataset.revokeId}.`, 'warn');
+        renderAdminUsers();
+      });
+    });
+  }
+
+  $('#admin-add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!requireAuth('admin')) return;
+    const id = $('#new-op-id').value.trim().toUpperCase();
+    const pin = $('#new-op-pin').value;
+    if (userDirectory.some((u) => u.id === id)) {
+      showToast(`User ${id} already exists`);
+      return;
+    }
+    userDirectory.push({ id, role: 'Authorised Operator', hash: await sha256Hex(pin), builtIn: false });
+    $('#new-op-id').value = '';
+    $('#new-op-pin').value = '';
+    addLog('ADMIN', `${operator.id} added new Authorised Operator ${id}.`);
+    showToast(`Added operator ${id}`);
+    renderAdminUsers();
+  });
+
+  // --------------------------------------------------------------------------
+  // Sector & Fleet Initialization
   // --------------------------------------------------------------------------
   function initSector(key) {
     sectorKey = key;
@@ -200,115 +381,281 @@
     hazards = s.initialHazards.map((h) => ({ ...h }));
     drones = [
       {
-        id: 'DRONE-1',
-        role: 'Mapping & RGB',
-        color: '#19e3ff',
-        x: 240, y: 195, alt: 95, targetAlt: 95,
-        vx: 0, vy: 0, speed: 0, heading: 0.4,
-        battery: 88, mode: 'AUTO',
-        wpIndex: 1,
+        id: 'DRONE-1', role: 'Mapping & RGB', color: '#19e3ff',
+        x: 240, y: 195, alt: 95, targetAlt: 95, vx: 0, vy: 0, speed: 0, heading: 0.4,
+        battery: 88, mode: 'AUTO', wpIndex: 1,
         waypoints: cloneWaypoints(DEFAULT_PATROLS['DRONE-1']),
-        trail: [],
-        sensors: { temp: 31, smoke: 10, gas: 'Normal', flame: 'None', water: 'Stable' },
+        trail: [], sensors: { temp: 31, smoke: 10, gas: 'Normal', flame: 'None', water: 'Stable' },
         orbitCenter: null, orbitAngle: 0, fenceWarnCooldown: 0
       },
       {
-        id: 'DRONE-2',
-        role: 'Thermal & Fire',
-        color: '#2ee59d',
-        x: 685, y: 195, alt: 88, targetAlt: 88,
-        vx: 0, vy: 0, speed: 0, heading: 2.1,
-        battery: 81, mode: 'AUTO',
-        wpIndex: 1,
+        id: 'DRONE-2', role: 'Thermal & Fire', color: '#2ee59d',
+        x: 685, y: 195, alt: 88, targetAlt: 88, vx: 0, vy: 0, speed: 0, heading: 2.1,
+        battery: 81, mode: 'AUTO', wpIndex: 1,
         waypoints: cloneWaypoints(DEFAULT_PATROLS['DRONE-2']),
-        trail: [],
-        sensors: { temp: 36, smoke: 28, gas: 'Normal', flame: 'Low', water: 'Stable' },
+        trail: [], sensors: { temp: 36, smoke: 28, gas: 'Normal', flame: 'Low', water: 'Stable' },
         orbitCenter: null, orbitAngle: 0, fenceWarnCooldown: 0
       },
       {
-        id: 'DRONE-3',
-        role: 'Env. Relay',
-        color: '#8fb1d4',
-        x: 345, y: 310, alt: 115, targetAlt: 115,
-        vx: 0, vy: 0, speed: 0, heading: -0.5,
-        battery: 94, mode: 'AUTO',
-        wpIndex: 1,
+        id: 'DRONE-3', role: 'Env. Relay', color: '#8fb1d4',
+        x: 345, y: 310, alt: 115, targetAlt: 115, vx: 0, vy: 0, speed: 0, heading: -0.5,
+        battery: 94, mode: 'AUTO', wpIndex: 1,
         waypoints: cloneWaypoints(DEFAULT_PATROLS['DRONE-3']),
-        trail: [],
-        sensors: { temp: 29, smoke: 8, gas: 'Normal', flame: 'None', water: 'Stable' },
+        trail: [], sensors: { temp: 29, smoke: 8, gas: 'Normal', flame: 'None', water: 'Stable' },
         orbitCenter: null, orbitAngle: 0, fenceWarnCooldown: 0
       }
     ];
     estopActive = false;
-    $('#map-coords-readout').firstElementChild.textContent = `${s.baseLat.toFixed(4)}° N, ${s.baseLon.toFixed(4)}° E`;
+    terrain.setSector(s);
+    $('#cursor-latlon').textContent = `${s.baseLat.toFixed(4)}° N, ${s.baseLon.toFixed(4)}° E`;
     $('#wind-readout').textContent = `WIND ${s.wind}`;
     $$('[data-sector]').forEach((b) => b.classList.toggle('is-active', b.dataset.sector === key));
-    addLog('SECTOR', `Loaded ${s.name} — 3 units running Autonomous Patrol.`);
+    addLog('SECTOR', `Loaded ${s.name} 3D holographic terrain — 3 units on autonomous patrol.`);
+    updateAiAdvisory(`Loaded ${s.name}. AI monitoring 3 units and ${hazards.length} active anomaly.`);
     syncUI();
   }
 
-  // --------------------------------------------------------------------------
-  // Projection (2D Top-Down & 3D Isometric Tilt)
-  // --------------------------------------------------------------------------
-  let mapTransform = { scale: 1, ox: 0, oy: 0, w: 800, h: 520 };
-
-  function resizeMapCanvas() {
-    const rect = mapCanvas.parentElement.getBoundingClientRect();
+  function resizeViewports() {
+    const rect = $('#map-viewport').getBoundingClientRect();
+    const w = Math.max(300, Math.floor(rect.width));
+    const h = Math.max(260, Math.floor(rect.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    mapCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
-    mapCanvas.height = Math.max(300, Math.floor(rect.height * dpr));
-    mapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    mapTransform.w = rect.width;
-    mapTransform.h = rect.height;
-    const baseScale = Math.min(rect.width / (WORLD_W + 40), rect.height / (WORLD_H + 40));
-    mapTransform.scale = baseScale * zoom;
-    mapTransform.ox = rect.width / 2;
-    mapTransform.oy = rect.height / 2 + (view3D ? 18 : 0);
-  }
 
-  function worldToScreen(wx, wy, wz = 0) {
-    const dx = wx - WORLD_W / 2;
-    const dy = wy - WORLD_H / 2;
-    const s = mapTransform.scale;
-    if (!view3D) {
-      return {
-        sx: mapTransform.ox + dx * s,
-        sy: mapTransform.oy + dy * s
-      };
-    }
-    // Clean isometric-perspective tilt so altitude lifts drones visually off the map
-    const tiltY = 0.62;
-    const persp = 1 + (dy / 900) * 0.22;
-    return {
-      sx: mapTransform.ox + dx * s * persp,
-      sy: mapTransform.oy + dy * s * tiltY - wz * s * 0.72
-    };
-  }
+    terrain.resize(w, h);
+    hudCanvas.width = Math.floor(w * dpr);
+    hudCanvas.height = Math.floor(h * dpr);
+    hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  function screenToWorld(sx, sy) {
-    const s = mapTransform.scale;
-    if (!view3D) {
-      return {
-        wx: WORLD_W / 2 + (sx - mapTransform.ox) / s,
-        wy: WORLD_H / 2 + (sy - mapTransform.oy) / s
-      };
-    }
-    const tiltY = 0.62;
-    const dyApprox = (sy - mapTransform.oy) / (s * tiltY);
-    const persp = 1 + (dyApprox / 900) * 0.22;
-    const dx = (sx - mapTransform.ox) / (s * persp);
-    return {
-      wx: WORLD_W / 2 + dx,
-      wy: WORLD_H / 2 + dyApprox
-    };
+    const label = terrain.getResolutionLabel();
+    $('#res-label-top').textContent = `${terrain.quality.toUpperCase()} ${terrain.useWebGL ? 'WebGL' : '2D'}`;
+    $('#gpu-res-readout').textContent = `${label} · Drag orbit`;
+    $('#snapshot-btn').textContent = `Save ${terrain.quality === '8k' ? '8K' : terrain.quality === '2k' ? '2K' : terrain.quality === 'hd' ? 'HD' : '4K'} PNG`;
   }
 
   // --------------------------------------------------------------------------
-  // Physics Loop (Autonomous Patrol + Manual Controls + Sensor Fusion)
+  // SKYHELP AI Commander (Local Orchestrator + Hinglish/English NLP)
+  // --------------------------------------------------------------------------
+  function updateAiAdvisory(text) {
+    $('#ai-advisory-text').textContent = text;
+  }
+
+  function appendAiMessage(role, text, locked = false) {
+    const feed = $('#ai-feed');
+    const div = document.createElement('div');
+    div.className = `ai-msg ${role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'} ${locked ? 'is-locked' : ''}`;
+    div.textContent = text;
+    feed.appendChild(div);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function runAiOrchestratorTick() {
+    const aiOn = $('#rule-ai-auto').checked;
+    $('#top-ai-pill').textContent = aiOn ? 'AI ON' : 'AI OFF';
+    $('#top-ai-pill').classList.toggle('is-off', !aiOn);
+    $('#ai-orch-state').textContent = aiOn ? 'AUTOPILOT ON' : 'STANDBY';
+    if (!aiOn || simPaused || estopActive) return;
+
+    // 1. Auto-assign specialized drone to inspect uninspected detected hazards
+    const pendingHz = hazards.find((h) => h.detected && h.status === 'PENDING' && !h.aiAssigned);
+    if (pendingHz) {
+      const isWater = pendingHz.type.toLowerCase().includes('water');
+      const preferredId = isWater ? 'DRONE-3' : 'DRONE-2';
+      const candidate = drones.find((d) => d.id === preferredId && d.mode === 'AUTO' && d.battery > 25)
+        || drones.find((d) => d.mode === 'AUTO' && d.battery > 25);
+      if (candidate) {
+        pendingHz.aiAssigned = true;
+        candidate.waypoints = [
+          { x: pendingHz.x, y: pendingHz.y, alt: 76 },
+          { x: Math.min(920, pendingHz.x + 56), y: Math.min(560, pendingHz.y + 42), alt: 80 },
+          { x: Math.max(70, pendingHz.x - 56), y: Math.min(560, pendingHz.y + 42), alt: 80 }
+        ];
+        candidate.wpIndex = 0;
+        const msg = `AI assigned ${candidate.id} (${candidate.role}) to scan ${pendingHz.id} (${pendingHz.type}). Human verification required.`;
+        updateAiAdvisory(msg);
+        addLog('AI-AUTO', msg);
+      }
+    }
+
+    // 2. Battery reserve watch
+    const lowUnit = drones.find((d) => d.battery < 26 && d.battery > 20 && d.mode === 'AUTO');
+    if (lowUnit) {
+      updateAiAdvisory(`Advisory: ${lowUnit.id} battery at ${Math.round(lowUnit.battery)}%. Auto-RTH will trigger at 20%; consider dispatching reserve unit.`);
+    }
+  }
+
+  function processAiCommand(raw) {
+    const cmd = raw.trim().toLowerCase();
+    if (!cmd) return;
+    appendAiMessage('user', raw.trim());
+
+    const needsAuth = (cb, desc) => {
+      if (isAuth()) { cb(); return; }
+      appendAiMessage('bot', `🔒 Auth required: "${desc}" needs an authenticated Operator/Admin. Click Sign In to unlock drone management.`, true);
+      openAuthModal(cb, 'Sign in to let AI execute this control command.');
+    };
+
+    // Match Hinglish & English intents cleanly
+    if (cmd.includes('status') || cmd.includes('report') || cmd.includes('kya haal') || cmd.includes('summary')) {
+      const airborne = drones.filter((d) => d.mode !== 'LANDED').length;
+      const pending = hazards.filter((h) => h.detected && h.status === 'PENDING').length;
+      const list = drones.map((d) => `${d.id}: ${d.mode}, ${Math.round(d.alt)}m, ${Math.round(d.battery)}%`).join(' | ');
+      appendAiMessage('bot', `Fleet (${airborne}/${drones.length} airborne, ${SECTORS[sectorKey].name}): ${list}. Pending alerts: ${pending}. Auth: ${operator.role}.`);
+      return;
+    }
+
+    if (cmd.includes('safety') || cmd.includes('check') || cmd.includes('battery')) {
+      const minB = Math.min(...drones.map((d) => d.battery));
+      const geo = $('#rule-geofence').checked ? 'ON' : 'OFF';
+      const rth = $('#rule-auto-rth').checked ? 'ON' : 'OFF';
+      appendAiMessage('bot', `Safety Check — Min Battery: ${Math.round(minB)}%. Geofence: ${geo}. Auto-RTH <20%: ${rth}. Human Review Gate: ${$('#rule-human-review').checked ? 'ON' : 'OFF'}. E-STOP: ${estopActive ? 'ACTIVE' : 'Clear'}.`);
+      return;
+    }
+
+    if (cmd.includes('8k')) {
+      setQuality('8k');
+      appendAiMessage('bot', `Switched 3D terrain render profile to 8K target (${terrain.getResolutionLabel()}).`);
+      return;
+    }
+    if (cmd.includes('4k')) {
+      setQuality('4k');
+      appendAiMessage('bot', `Switched 3D terrain render profile to 4K target (${terrain.getResolutionLabel()}).`);
+      return;
+    }
+    if (cmd.includes('relief') || cmd.includes('bihar')) {
+      setTheme('relief');
+      if (cmd.includes('4k')) setQuality('4k');
+      appendAiMessage('bot', 'Activated Bihar Relief emerald 3D extruded terrain theme (Slide 5 style).');
+      return;
+    }
+    if (cmd.includes('cyan') || cmd.includes('twin') || cmd.includes('wireframe')) {
+      setTheme('twin');
+      appendAiMessage('bot', 'Activated Cyan Twin holographic wireframe contour map (Slide 2 style).');
+      return;
+    }
+    if (cmd.includes('thermal')) {
+      setCamMode('thermal');
+      appendAiMessage('bot', 'Switched live synthetic camera to THERMAL infrared view.');
+      return;
+    }
+    if (cmd.includes('rgb')) {
+      setCamMode('rgb');
+      appendAiMessage('bot', 'Switched live synthetic camera to RGB optical view.');
+      return;
+    }
+    if (cmd.includes('gaya')) { initSector('gaya'); appendAiMessage('bot', 'Loaded Gaya Sector 3D topography.'); return; }
+    if (cmd.includes('muzaffarpur')) { initSector('muzaffarpur'); appendAiMessage('bot', 'Loaded Muzaffarpur Sector 3D topography.'); return; }
+    if (cmd.includes('patna')) { initSector('patna'); appendAiMessage('bot', 'Loaded Patna Sector 3D topography.'); return; }
+
+    if (cmd.includes('estop') || cmd.includes('e-stop') || cmd.includes('sab roko') || cmd.includes('emergency stop')) {
+      needsAuth(() => {
+        estopActive = true;
+        drones.forEach((d) => { d.vx = 0; d.vy = 0; });
+        addLog('AI-CMD', `${operator.id} triggered E-STOP ALL via AI Commander.`, 'danger');
+        appendAiMessage('bot', 'E-STOP ALL executed. Every drone is holding position safely.');
+        syncUI();
+      }, 'Emergency Stop All');
+      return;
+    }
+
+    if (cmd.includes('rth') || cmd.includes('wapas') || cmd.includes('return all') || cmd.includes('ghar')) {
+      needsAuth(() => {
+        estopActive = false;
+        drones.forEach((d) => { d.mode = 'RTH'; d.orbitCenter = null; });
+        addLog('AI-CMD', `${operator.id} commanded fleet-wide RTH via AI.`);
+        appendAiMessage('bot', 'All 3 drones returning to Home Base (RTH) at 110m cruise altitude.');
+        syncUI();
+      }, 'Return All Drones (RTH)');
+      return;
+    }
+
+    if (cmd.includes('patrol all') || cmd.includes('auto patrol') || cmd.includes('sab auto')) {
+      needsAuth(() => {
+        estopActive = false;
+        drones.forEach((d) => {
+          d.waypoints = cloneWaypoints(DEFAULT_PATROLS[d.id]);
+          d.wpIndex = 0;
+          d.alt = Math.max(d.alt, 88);
+          d.mode = 'AUTO';
+        });
+        addLog('AI-CMD', `${operator.id} started coordinated 3-drone autonomous patrol via AI.`);
+        appendAiMessage('bot', 'Coordinated patrol active: DRONE-1 (Mapping), DRONE-2 (Thermal), DRONE-3 (Env Relay).');
+        syncUI();
+      }, 'Start Autonomous Patrol All');
+      return;
+    }
+
+    if (cmd.includes('manual')) {
+      const m = cmd.match(/drone[- ]?([123])/);
+      const id = m ? `DRONE-${m[1]}` : selectedDroneId;
+      needsAuth(() => {
+        selectedDroneId = id;
+        activateMode('MANUAL');
+        appendAiMessage('bot', `${id} unlocked for MANUAL control. Use WASD/Arrows or virtual joysticks.`);
+      }, `Switch ${id} to Manual`);
+      return;
+    }
+
+    if (cmd.includes('fire') || cmd.includes('smoke') || cmd.includes('hazard') || cmd.includes('inspect') || cmd.includes('bhejo')) {
+      if (cmd.includes('test') || cmd.includes('spawn') || cmd.includes('lagao')) {
+        needsAuth(() => {
+          nextHazardSeq += 1;
+          const hz = {
+            id: `HZ-${nextHazardSeq}`, type: 'Smoke / Fire Signal',
+            x: 240 + Math.random() * 520, y: 150 + Math.random() * 340,
+            radius: 78, intensity: 0.92, status: 'PENDING', detected: false, detectedBy: 'Unscanned', aiAssigned: false
+          };
+          hazards.push(hz);
+          addLog('AI-CMD', `Spawned test hazard ${hz.id} for autonomous detection.`);
+          appendAiMessage('bot', `Test hazard ${hz.id} spawned. Patrol drones will scan and alert automatically.`);
+        }, 'Spawn Test Hazard');
+        return;
+      }
+
+      const hz = hazards.find((h) => h.status !== 'DISMISSED') || hazards[0];
+      if (!hz) {
+        appendAiMessage('bot', 'No active hazard found in this sector. Try "spawn test fire" first.');
+        return;
+      }
+      needsAuth(() => {
+        const target = drones.find((d) => d.id === 'DRONE-2') || getSelectedDrone();
+        selectedDroneId = target.id;
+        target.mode = 'AUTO';
+        target.alt = Math.max(target.alt, 78);
+        target.waypoints = [{ x: hz.x, y: hz.y, alt: 76 }, { x: hz.x + 52, y: hz.y + 40, alt: 80 }, { x: hz.x - 52, y: hz.y + 40, alt: 80 }];
+        target.wpIndex = 0;
+        addLog('AI-DISPATCH', `${operator.id} used AI to dispatch ${target.id} to ${hz.id}.`);
+        appendAiMessage('bot', `Dispatched ${target.id} (Thermal & Fire) to inspect ${hz.id}. Human review stays required before response dispatch.`);
+        syncUI();
+      }, 'Dispatch Drone to Hazard');
+      return;
+    }
+
+    appendAiMessage('bot', 'Commands I handle: "status report", "inspect fire" / "fire ke paas drone bhejo", "drone 1 manual karo", "patrol all", "rth all" / "sabko wapas bulao", "4K relief", "8K mode", "thermal camera", "Gaya sector", "safety check", "spawn test fire", "e-stop".');
+  }
+
+  $('#ai-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = $('#ai-input').value;
+    $('#ai-input').value = '';
+    processAiCommand(val);
+  });
+
+  $$('[data-ai-cmd]').forEach((chip) => {
+    chip.addEventListener('click', () => processAiCommand(chip.dataset.aiCmd));
+  });
+
+  // --------------------------------------------------------------------------
+  // Physics Loop
   // --------------------------------------------------------------------------
   function stepPhysics(dt) {
     if (simPaused) return;
     clockTick += dt;
+    aiTickAcc += dt;
+
+    // Session inactivity timeout check
+    if (isAuth() && sessionExpiresAt > 0 && Date.now() > sessionExpiresAt) {
+      signOut('Session timeout');
+    }
 
     const autoRthOn = $('#rule-auto-rth').checked;
     const geofenceOn = $('#rule-geofence').checked;
@@ -316,58 +663,29 @@
 
     drones.forEach((d) => {
       if (d.fenceWarnCooldown > 0) d.fenceWarnCooldown -= dt;
-
-      if (d.mode === 'LANDED') {
-        d.speed = 0;
-        d.vx = 0;
-        d.vy = 0;
-        d.alt = 0;
-        return;
-      }
-
+      if (d.mode === 'LANDED') { d.speed = 0; d.vx = 0; d.vy = 0; d.alt = 0; return; }
       if (estopActive || d.mode === 'HOVER') {
-        d.vx *= 0.85;
-        d.vy *= 0.85;
-        d.speed = Math.hypot(d.vx, d.vy) * 0.22;
+        d.vx *= 0.85; d.vy *= 0.85; d.speed = Math.hypot(d.vx, d.vy) * 0.2;
         d.battery = Math.max(0, d.battery - dt * 0.08);
         return;
       }
 
-      // Battery drain
-      const drain = d.mode === 'MANUAL' ? 0.24 : 0.14;
-      d.battery = Math.max(0, d.battery - dt * drain);
+      d.battery = Math.max(0, d.battery - dt * (d.mode === 'MANUAL' ? 0.22 : 0.13));
 
-      // Auto-RTH safety interlock
       if (autoRthOn && d.battery <= 20 && d.mode !== 'RTH' && d.mode !== 'LAND') {
         d.mode = 'RTH';
-        d.targetAlt = 110;
-        addLog('SAFETY', `${d.id} battery below 20% — automatic RTH triggered.`, 'warn');
-        showToast(`${d.id}: Low battery — Auto-RTH engaged`);
+        addLog('SAFETY', `${d.id} below 20% battery — Auto-RTH engaged.`, 'warn');
+        showToast(`${d.id}: Low battery — Auto-RTH`);
       }
+      if (d.battery <= 0.2 && d.mode !== 'LAND') d.mode = 'LAND';
 
-      if (d.battery <= 0.2 && d.mode !== 'LAND') {
-        d.mode = 'LAND';
-        addLog('SAFETY', `${d.id} battery critical — initiating emergency landing.`, 'danger');
-      }
-
-      // Flight behavior by mode
       if (d.mode === 'LAND') {
-        d.vx *= 0.82;
-        d.vy *= 0.82;
+        d.vx *= 0.82; d.vy *= 0.82;
         d.alt = Math.max(0, d.alt - dt * 22);
         d.speed = Math.hypot(d.vx, d.vy) * 0.2;
-        if (d.alt <= 0.2) {
-          d.alt = 0;
-          d.mode = 'LANDED';
-          addLog('FLIGHT', `${d.id} landed safely at home/sector ground.`);
-        }
+        if (d.alt <= 0.2) { d.alt = 0; d.mode = 'LANDED'; addLog('FLIGHT', `${d.id} landed safely.`); }
       } else if (d.mode === 'MANUAL' && d.id === selectedDroneId) {
-        // Combine keyboard + virtual joysticks
-        let mx = rightStick.x;
-        let my = rightStick.y;
-        let yawIn = leftStick.x;
-        let altIn = -leftStick.y;
-
+        let mx = rightStick.x, my = rightStick.y, yawIn = leftStick.x, altIn = -leftStick.y;
         if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
         if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
         if (keys.has('KeyW') || keys.has('ArrowUp')) my -= 1;
@@ -376,41 +694,27 @@
         if (keys.has('KeyE')) yawIn += 1;
         if (keys.has('KeyR')) altIn += 1;
         if (keys.has('KeyF')) altIn -= 1;
-
         const mag = Math.hypot(mx, my);
         if (mag > 1) { mx /= mag; my /= mag; }
 
-        const worldSpeed = manualSpeedLimit * 4.4; // visual speed scaling
-        const targetVx = mx * worldSpeed;
-        const targetVy = my * worldSpeed;
-        d.vx += (targetVx - d.vx) * Math.min(1, dt * 6);
-        d.vy += (targetVy - d.vy) * Math.min(1, dt * 6);
+        const worldSpeed = manualSpeedLimit * 4.4;
+        d.vx += (mx * worldSpeed - d.vx) * Math.min(1, dt * 6);
+        d.vy += (my * worldSpeed - d.vy) * Math.min(1, dt * 6);
 
-        if (Math.abs(yawIn) > 0.05) {
-          d.heading = normalizeAngle(d.heading + yawIn * dt * 2.4);
-        } else if (Math.hypot(d.vx, d.vy) > 6) {
-          const moveHdg = Math.atan2(d.vy, d.vx);
-          d.heading = normalizeAngle(d.heading + normalizeAngle(moveHdg - d.heading) * dt * 3.5);
-        }
+        if (Math.abs(yawIn) > 0.05) d.heading = normalizeAngle(d.heading + yawIn * dt * 2.4);
+        else if (Math.hypot(d.vx, d.vy) > 6) d.heading = normalizeAngle(d.heading + normalizeAngle(Math.atan2(d.vy, d.vx) - d.heading) * dt * 3.5);
 
         d.alt = Math.max(10, Math.min(180, d.alt + altIn * dt * 36));
-        d.targetAlt = d.alt;
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
+        d.x += d.vx * dt; d.y += d.vy * dt;
         d.speed = Math.hypot(d.vx, d.vy) / 4.4;
       } else if (d.mode === 'RTH') {
-        const dx = HOME_BASE.x - d.x;
-        const dy = HOME_BASE.y - d.y;
+        const dx = HOME_BASE.x - d.x, dy = HOME_BASE.y - d.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 10) {
-          d.mode = 'LAND';
-          addLog('RTH', `${d.id} reached Home Base — descending to land.`);
-        } else {
+        if (dist < 10) d.mode = 'LAND';
+        else {
           const spd = 66;
-          d.vx = (dx / dist) * spd;
-          d.vy = (dy / dist) * spd;
-          d.x += d.vx * dt;
-          d.y += d.vy * dt;
+          d.vx = (dx / dist) * spd; d.vy = (dy / dist) * spd;
+          d.x += d.vx * dt; d.y += d.vy * dt;
           d.alt += (110 - d.alt) * dt * 1.4;
           d.heading = Math.atan2(d.vy, d.vx);
           d.speed = spd / 4.4;
@@ -420,653 +724,473 @@
         const r = 68;
         const tx = d.orbitCenter.x + Math.cos(d.orbitAngle) * r;
         const ty = d.orbitCenter.y + Math.sin(d.orbitAngle) * r;
-        const dx = tx - d.x;
-        const dy = ty - d.y;
-        d.vx = dx * 2.5;
-        d.vy = dy * 2.5;
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
+        d.vx = (tx - d.x) * 2.5; d.vy = (ty - d.y) * 2.5;
+        d.x += d.vx * dt; d.y += d.vy * dt;
         d.heading = Math.atan2(d.vy, d.vx);
         d.speed = Math.min(15, Math.hypot(d.vx, d.vy) / 4.4);
       } else {
-        // AUTO waypoint patrol
         if (d.waypoints.length === 0) {
-          d.vx *= 0.85;
-          d.vy *= 0.85;
-          d.speed = Math.hypot(d.vx, d.vy) / 4.4;
+          d.vx *= 0.85; d.vy *= 0.85; d.speed = Math.hypot(d.vx, d.vy) / 4.4;
         } else {
           const wp = d.waypoints[d.wpIndex % d.waypoints.length];
-          const dx = wp.x - d.x;
-          const dy = wp.y - d.y;
+          const dx = wp.x - d.x, dy = wp.y - d.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 14) {
-            d.wpIndex = (d.wpIndex + 1) % d.waypoints.length;
-          } else {
+          if (dist < 14) d.wpIndex = (d.wpIndex + 1) % d.waypoints.length;
+          else {
             const cruise = 52;
-            const desiredVx = (dx / dist) * cruise;
-            const desiredVy = (dy / dist) * cruise;
-            d.vx += (desiredVx - d.vx) * Math.min(1, dt * 4);
-            d.vy += (desiredVy - d.vy) * Math.min(1, dt * 4);
-            const desiredHdg = Math.atan2(d.vy, d.vx);
-            d.heading = normalizeAngle(d.heading + normalizeAngle(desiredHdg - d.heading) * dt * 4.5);
-            d.x += d.vx * dt;
-            d.y += d.vy * dt;
+            d.vx += ((dx / dist) * cruise - d.vx) * Math.min(1, dt * 4);
+            d.vy += ((dy / dist) * cruise - d.vy) * Math.min(1, dt * 4);
+            d.heading = normalizeAngle(d.heading + normalizeAngle(Math.atan2(d.vy, d.vx) - d.heading) * dt * 4.5);
+            d.x += d.vx * dt; d.y += d.vy * dt;
             d.alt += ((wp.alt || 95) - d.alt) * dt * 1.2;
             d.speed = Math.hypot(d.vx, d.vy) / 4.4;
           }
         }
       }
 
-      // Geofence enforcement
       if (geofenceOn) {
         let clamped = false;
         if (d.x < GEOFENCE.x) { d.x = GEOFENCE.x; d.vx = Math.max(0, d.vx); clamped = true; }
         if (d.x > GEOFENCE.x + GEOFENCE.w) { d.x = GEOFENCE.x + GEOFENCE.w; d.vx = Math.min(0, d.vx); clamped = true; }
         if (d.y < GEOFENCE.y) { d.y = GEOFENCE.y; d.vy = Math.max(0, d.vy); clamped = true; }
         if (d.y > GEOFENCE.y + GEOFENCE.h) { d.y = GEOFENCE.y + GEOFENCE.h; d.vy = Math.min(0, d.vy); clamped = true; }
-        if (clamped && d.fenceWarnCooldown <= 0) {
-          d.fenceWarnCooldown = 4;
-          addLog('GEOFENCE', `${d.id} held inside safe operational boundary.`, 'warn');
-        }
+        if (clamped && d.fenceWarnCooldown <= 0) { d.fenceWarnCooldown = 4; addLog('GEOFENCE', `${d.id} clamped inside safe perimeter.`, 'warn'); }
       }
 
-      // Trail ring buffer
-      if (d.trail.length === 0 || Math.hypot(d.trail[d.trail.length - 1].x - d.x, d.trail[d.trail.length - 1].y - d.y) > 8) {
+      if (d.trail.length === 0 || Math.hypot(d.trail[d.trail.length - 1].x - d.x, d.trail[d.trail.length - 1].y - d.y) > 9) {
         d.trail.push({ x: d.x, y: d.y });
-        if (d.trail.length > 42) d.trail.shift();
+        if (d.trail.length > 40) d.trail.shift();
       }
 
-      // Sensor fusion calculation from distance to active hazards
-      let maxHeat = 0;
-      let nearestHz = null;
+      // Sensor fusion + autonomous hazard detection
+      let maxHeat = 0, nearestHz = null;
       hazards.forEach((h) => {
         if (h.status === 'DISMISSED') return;
         const dist = Math.hypot(d.x - h.x, d.y - h.y);
         const prox = Math.exp(-Math.pow(dist / (h.radius * 1.35), 2)) * h.intensity;
-        if (prox > maxHeat) {
-          maxHeat = prox;
-          nearestHz = h;
-        }
-        // Autonomous detection scan
-        if (!h.detected && dist < 135) {
-          h.detected = true;
-          h.detectedBy = d.id;
+        if (prox > maxHeat) { maxHeat = prox; nearestHz = h; }
+        if (!h.detected && dist < 140) {
+          h.detected = true; h.detectedBy = d.id;
           h.status = humanReviewOn ? 'PENDING' : 'VERIFIED';
-          addLog('AI-DETECT', `${d.id} detected ${h.type} (${h.id}) — ${humanReviewOn ? 'awaiting human review' : 'auto-flagged'}.`, 'warn');
+          addLog('AI-DETECT', `${d.id} detected ${h.type} (${h.id}).`, 'warn');
           showToast(`${d.id} detected ${h.type}!`);
           renderAlerts();
         }
       });
 
       const isWater = nearestHz && nearestHz.type.toLowerCase().includes('water');
-      const tempVal = isWater ? 29.2 + maxHeat * 2 : 30.8 + maxHeat * 34;
-      const smokeVal = isWater ? 8 + maxHeat * 6 : Math.round(9 + maxHeat * 86);
       d.sensors = {
-        temp: tempVal,
-        smoke: smokeVal,
+        temp: isWater ? 29.2 + maxHeat * 2 : 30.8 + maxHeat * 34,
+        smoke: isWater ? 8 + Math.round(maxHeat * 6) : Math.round(9 + maxHeat * 86),
         gas: isWater ? 'Normal' : maxHeat > 0.55 ? 'CO Spike' : maxHeat > 0.25 ? 'Trace' : 'Normal',
         flame: isWater ? 'None' : maxHeat > 0.62 ? 'High' : maxHeat > 0.28 ? 'Watch' : 'None',
         water: isWater && maxHeat > 0.35 ? 'Elevated' : 'Stable'
       };
     });
+
+    if (aiTickAcc >= 1.8) {
+      aiTickAcc = 0;
+      runAiOrchestratorTick();
+    }
   }
 
   // --------------------------------------------------------------------------
-  // Render Tactical Map Canvas (2D & 3D Tilt)
+  // Crisp DPR 2D HUD Overlay projected over the WebGL 3D Terrain
   // --------------------------------------------------------------------------
-  function renderMap() {
-    const { w, h } = mapTransform;
+  function renderHudOverlay() {
+    const w = terrain.cssW, h = terrain.cssH;
+    hudCtx.clearRect(0, 0, w, h);
+
+    // Fallback holographic 2D grid ONLY if WebGL context failed
+    if (!terrain.useWebGL) {
+      hudCtx.fillStyle = '#050b1f';
+      hudCtx.fillRect(0, 0, w, h);
+    }
+
     const s = SECTORS[sectorKey];
-    mapCtx.clearRect(0, 0, w, h);
 
-    // Subtle deep aerospace radial backdrop
-    const bgGrad = mapCtx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    bgGrad.addColorStop(0, '#0a1936');
-    bgGrad.addColorStop(1, '#040917');
-    mapCtx.fillStyle = bgGrad;
-    mapCtx.fillRect(0, 0, w, h);
+    // Geofence glowing outline on 3D terrain plane
+    const gf = [
+      terrain.project(GEOFENCE.x, GEOFENCE.y, 2),
+      terrain.project(GEOFENCE.x + GEOFENCE.w, GEOFENCE.y, 2),
+      terrain.project(GEOFENCE.x + GEOFENCE.w, GEOFENCE.y + GEOFENCE.h, 2),
+      terrain.project(GEOFENCE.x, GEOFENCE.y + GEOFENCE.h, 2)
+    ];
+    hudCtx.save();
+    hudCtx.setLineDash([7, 6]);
+    hudCtx.strokeStyle = $('#rule-geofence').checked ? 'rgba(46, 229, 157, 0.38)' : 'rgba(255,255,255,0.14)';
+    hudCtx.lineWidth = 1.4;
+    hudCtx.beginPath();
+    gf.forEach((p, i) => (i === 0 ? hudCtx.moveTo(p.sx, p.sy) : hudCtx.lineTo(p.sx, p.sy)));
+    hudCtx.closePath();
+    hudCtx.stroke();
+    hudCtx.restore();
 
-    // Draw world map plane border + subtle terrain contours
-    const p1 = worldToScreen(0, 0);
-    const p2 = worldToScreen(WORLD_W, 0);
-    const p3 = worldToScreen(WORLD_W, WORLD_H);
-    const p4 = worldToScreen(0, WORLD_H);
-    mapCtx.beginPath();
-    mapCtx.moveTo(p1.sx, p1.sy);
-    mapCtx.lineTo(p2.sx, p2.sy);
-    mapCtx.lineTo(p3.sx, p3.sy);
-    mapCtx.lineTo(p4.sx, p4.sy);
-    mapCtx.closePath();
-    mapCtx.fillStyle = 'rgba(10, 26, 54, 0.55)';
-    mapCtx.fill();
-    mapCtx.strokeStyle = 'rgba(25, 227, 255, 0.16)';
-    mapCtx.lineWidth = 1;
-    mapCtx.stroke();
-
-    // Subtle coordinate grid lines on map plane
-    mapCtx.strokeStyle = 'rgba(25, 227, 255, 0.06)';
-    mapCtx.lineWidth = 1;
-    for (let x = 100; x < WORLD_W; x += 100) {
-      const a = worldToScreen(x, 0);
-      const b = worldToScreen(x, WORLD_H);
-      mapCtx.beginPath();
-      mapCtx.moveTo(a.sx, a.sy);
-      mapCtx.lineTo(b.sx, b.sy);
-      mapCtx.stroke();
+    // Regional Hub network arcs (Slide 5 inspired!)
+    if (s.hubs && s.hubs.length >= 2) {
+      const hPts = s.hubs.map((hb) => ({ ...hb, pt: terrain.project(hb.x, hb.y, 12) }));
+      hudCtx.save();
+      hudCtx.strokeStyle = terrain.theme === 'relief' ? 'rgba(25, 227, 255, 0.42)' : 'rgba(46, 229, 157, 0.25)';
+      hudCtx.lineWidth = 1.2;
+      for (let i = 0; i < hPts.length - 1; i++) {
+        const a = hPts[i].pt, b = hPts[i + 1].pt;
+        hudCtx.beginPath();
+        hudCtx.moveTo(a.sx, a.sy);
+        hudCtx.quadraticCurveTo((a.sx + b.sx) / 2, Math.min(a.sy, b.sy) - 38, b.sx, b.sy);
+        hudCtx.stroke();
+      }
+      hPts.forEach((hb) => {
+        const base = terrain.project(hb.x, hb.y, 0);
+        hudCtx.beginPath();
+        hudCtx.moveTo(base.sx, base.sy);
+        hudCtx.lineTo(hb.pt.sx, hb.pt.sy);
+        hudCtx.strokeStyle = 'rgba(25, 227, 255, 0.55)';
+        hudCtx.stroke();
+        hudCtx.beginPath();
+        hudCtx.arc(hb.pt.sx, hb.pt.sy, 3.5, 0, Math.PI * 2);
+        hudCtx.fillStyle = '#ffffff';
+        hudCtx.fill();
+        hudCtx.font = '700 9px "JetBrains Mono", monospace';
+        hudCtx.fillStyle = 'rgba(25, 227, 255, 0.9)';
+        hudCtx.textAlign = 'center';
+        hudCtx.fillText(hb.label, hb.pt.sx, hb.pt.sy - 8);
+      });
+      hudCtx.restore();
     }
-    for (let y = 80; y < WORLD_H; y += 80) {
-      const a = worldToScreen(0, y);
-      const b = worldToScreen(WORLD_W, y);
-      mapCtx.beginPath();
-      mapCtx.moveTo(a.sx, a.sy);
-      mapCtx.lineTo(b.sx, b.sy);
-      mapCtx.stroke();
-    }
 
-    // Geofence safe zone rectangle
-    const gf1 = worldToScreen(GEOFENCE.x, GEOFENCE.y);
-    const gf2 = worldToScreen(GEOFENCE.x + GEOFENCE.w, GEOFENCE.y);
-    const gf3 = worldToScreen(GEOFENCE.x + GEOFENCE.w, GEOFENCE.y + GEOFENCE.h);
-    const gf4 = worldToScreen(GEOFENCE.x, GEOFENCE.y + GEOFENCE.h);
-    mapCtx.save();
-    mapCtx.setLineDash([7, 6]);
-    mapCtx.beginPath();
-    mapCtx.moveTo(gf1.sx, gf1.sy);
-    mapCtx.lineTo(gf2.sx, gf2.sy);
-    mapCtx.lineTo(gf3.sx, gf3.sy);
-    mapCtx.lineTo(gf4.sx, gf4.sy);
-    mapCtx.closePath();
-    mapCtx.strokeStyle = $('#rule-geofence').checked ? 'rgba(46, 229, 157, 0.35)' : 'rgba(255,255,255,0.12)';
-    mapCtx.lineWidth = 1.4;
-    mapCtx.stroke();
-    mapCtx.restore();
-
-    // Agricultural fields
-    s.fields.forEach((f) => {
-      const a = worldToScreen(f.x, f.y);
-      const b = worldToScreen(f.x + f.w, f.y);
-      const c = worldToScreen(f.x + f.w, f.y + f.h);
-      const d = worldToScreen(f.x, f.y + f.h);
-      mapCtx.beginPath();
-      mapCtx.moveTo(a.sx, a.sy);
-      mapCtx.lineTo(b.sx, b.sy);
-      mapCtx.lineTo(c.sx, c.sy);
-      mapCtx.lineTo(d.sx, d.sy);
-      mapCtx.closePath();
-      mapCtx.fillStyle = 'rgba(46, 229, 157, 0.07)';
-      mapCtx.fill();
-      mapCtx.strokeStyle = 'rgba(46, 229, 157, 0.16)';
-      mapCtx.stroke();
-    });
-
-    // River curve
-    mapCtx.save();
-    mapCtx.beginPath();
-    s.riverPts.forEach(([rx, ry], idx) => {
-      const pt = worldToScreen(rx, ry);
-      if (idx === 0) mapCtx.moveTo(pt.sx, pt.sy);
-      else mapCtx.lineTo(pt.sx, pt.sy);
-    });
-    mapCtx.strokeStyle = 'rgba(25, 227, 255, 0.24)';
-    mapCtx.lineWidth = 24 * mapTransform.scale;
-    mapCtx.lineCap = 'round';
-    mapCtx.lineJoin = 'round';
-    mapCtx.stroke();
-    mapCtx.strokeStyle = 'rgba(25, 227, 255, 0.55)';
-    mapCtx.lineWidth = 2.5 * mapTransform.scale;
-    mapCtx.stroke();
-    mapCtx.restore();
-
-    // Villages
+    // Villages subtle labels
     s.villages.forEach((v) => {
-      const pt = worldToScreen(v.x, v.y);
-      mapCtx.beginPath();
-      mapCtx.ellipse(pt.sx, pt.sy, v.r * mapTransform.scale, v.r * mapTransform.scale * (view3D ? 0.62 : 1), 0, 0, Math.PI * 2);
-      mapCtx.fillStyle = 'rgba(255, 200, 120, 0.06)';
-      mapCtx.fill();
-      mapCtx.strokeStyle = 'rgba(255, 200, 120, 0.22)';
-      mapCtx.lineWidth = 1;
-      mapCtx.stroke();
-
-      mapCtx.font = '600 10px "Plus Jakarta Sans", sans-serif';
-      mapCtx.fillStyle = 'rgba(220, 232, 248, 0.62)';
-      mapCtx.textAlign = 'center';
-      mapCtx.fillText(v.label, pt.sx, pt.sy + 4);
+      const p = terrain.project(v.x, v.y, 0);
+      if (!p.visible) return;
+      hudCtx.font = '600 9.5px "Plus Jakarta Sans", sans-serif';
+      hudCtx.fillStyle = 'rgba(234, 241, 252, 0.6)';
+      hudCtx.textAlign = 'center';
+      hudCtx.fillText(v.label, p.sx, p.sy + 14);
     });
 
-    // Home Base Hub
-    const hp = worldToScreen(HOME_BASE.x, HOME_BASE.y);
-    mapCtx.beginPath();
-    mapCtx.arc(hp.sx, hp.sy, 11 * Math.max(0.75, mapTransform.scale), 0, Math.PI * 2);
-    mapCtx.fillStyle = 'rgba(46, 229, 157, 0.14)';
-    mapCtx.fill();
-    mapCtx.strokeStyle = '#2ee59d';
-    mapCtx.lineWidth = 1.6;
-    mapCtx.stroke();
-    mapCtx.font = '700 10px "JetBrains Mono", monospace';
-    mapCtx.fillStyle = '#2ee59d';
-    mapCtx.textAlign = 'center';
-    mapCtx.fillText('H · BASE', hp.sx, hp.sy + 23);
+    // Home Base beacon
+    const hp = terrain.project(HOME_BASE.x, HOME_BASE.y, 0);
+    hudCtx.beginPath();
+    hudCtx.arc(hp.sx, hp.sy, 7, 0, Math.PI * 2);
+    hudCtx.strokeStyle = '#2ee59d';
+    hudCtx.lineWidth = 1.6;
+    hudCtx.stroke();
 
-    // Hazards
+    // Hazards (3D vertical beacon + pulsing ring)
     hazards.forEach((hz) => {
       if (hz.status === 'DISMISSED') return;
-      const pt = worldToScreen(hz.x, hz.y);
-      const pulse = 0.88 + Math.sin(clockTick * 3.8) * 0.12;
+      const g = terrain.project(hz.x, hz.y, 0);
+      const top = terrain.project(hz.x, hz.y, 46);
+      if (!g.visible) return;
       const isWater = hz.type.toLowerCase().includes('water');
-      const col = hz.status === 'VERIFIED' ? '46, 229, 157' : isWater ? '25, 227, 255' : '239, 68, 68';
-      const grad = mapCtx.createRadialGradient(pt.sx, pt.sy, 4, pt.sx, pt.sy, hz.radius * mapTransform.scale * pulse);
-      grad.addColorStop(0, `rgba(${col}, 0.42)`);
-      grad.addColorStop(1, `rgba(${col}, 0)`);
-      mapCtx.fillStyle = grad;
-      mapCtx.beginPath();
-      mapCtx.ellipse(pt.sx, pt.sy, hz.radius * mapTransform.scale * pulse, hz.radius * mapTransform.scale * pulse * (view3D ? 0.62 : 1), 0, 0, Math.PI * 2);
-      mapCtx.fill();
+      const col = hz.status === 'VERIFIED' ? '#2ee59d' : isWater ? '#19e3ff' : '#ef4444';
+      const pulse = 1 + Math.sin(clockTick * 4) * 0.16;
 
-      mapCtx.beginPath();
-      mapCtx.arc(pt.sx, pt.sy, 6, 0, Math.PI * 2);
-      mapCtx.fillStyle = hz.status === 'VERIFIED' ? '#2ee59d' : isWater ? '#19e3ff' : '#ef4444';
-      mapCtx.fill();
-      mapCtx.strokeStyle = '#ffffff';
-      mapCtx.lineWidth = 1.5;
-      mapCtx.stroke();
+      hudCtx.beginPath();
+      hudCtx.ellipse(g.sx, g.sy, 22 * pulse, 11 * pulse, 0, 0, Math.PI * 2);
+      hudCtx.strokeStyle = col;
+      hudCtx.lineWidth = 1.6;
+      hudCtx.stroke();
 
-      mapCtx.font = '700 10px "JetBrains Mono", monospace';
-      mapCtx.fillStyle = '#ffffff';
-      mapCtx.textAlign = 'center';
-      mapCtx.fillText(hz.detected ? `${hz.id} · ${hz.status}` : `${hz.id} (UNSCANNED)`, pt.sx, pt.sy - 12);
+      hudCtx.beginPath();
+      hudCtx.moveTo(g.sx, g.sy);
+      hudCtx.lineTo(top.sx, top.sy);
+      hudCtx.strokeStyle = col;
+      hudCtx.lineWidth = 1.4;
+      hudCtx.stroke();
+
+      hudCtx.beginPath();
+      hudCtx.arc(top.sx, top.sy, 6, 0, Math.PI * 2);
+      hudCtx.fillStyle = col;
+      hudCtx.fill();
+      hudCtx.strokeStyle = '#fff';
+      hudCtx.lineWidth = 1.5;
+      hudCtx.stroke();
+
+      hudCtx.font = '700 9.5px "JetBrains Mono", monospace';
+      hudCtx.fillStyle = '#fff';
+      hudCtx.textAlign = 'center';
+      hudCtx.fillText(`${hz.id} · ${hz.detected ? hz.status : 'SCAN'}`, top.sx, top.sy - 11);
     });
 
-    // Drone paths, waypoints, shadows, and bodies
-    drones.forEach((d) => {
+    // Drones (depth-sorted back to front)
+    const sorted = [...drones].map((d) => ({ d, air: terrain.project(d.x, d.y, d.alt), ground: terrain.project(d.x, d.y, 0) }))
+      .sort((a, b) => b.air.depth - a.air.depth);
+
+    sorted.forEach(({ d, air, ground }) => {
+      if (!air.visible) return;
       const isSel = d.id === selectedDroneId;
+      const col = estopActive ? '#ef4444' : d.mode === 'MANUAL' ? '#f59e0b' : d.mode === 'RTH' ? '#2ee59d' : d.color;
 
-      // Planned waypoints for AUTO mode
-      if (d.waypoints.length > 0 && (isSel || d.mode === 'AUTO')) {
-        mapCtx.save();
-        mapCtx.setLineDash([4, 5]);
-        mapCtx.strokeStyle = isSel ? 'rgba(25, 227, 255, 0.5)' : 'rgba(255, 255, 255, 0.14)';
-        mapCtx.lineWidth = isSel ? 1.5 : 1;
-        mapCtx.beginPath();
+      // Planned waypoints for selected drone
+      if (isSel && d.waypoints.length > 0) {
+        hudCtx.save();
+        hudCtx.setLineDash([4, 4]);
+        hudCtx.strokeStyle = 'rgba(25, 227, 255, 0.55)';
+        hudCtx.lineWidth = 1.4;
+        hudCtx.beginPath();
         d.waypoints.forEach((wp, i) => {
-          const pt = worldToScreen(wp.x, wp.y);
-          if (i === 0) mapCtx.moveTo(pt.sx, pt.sy);
-          else mapCtx.lineTo(pt.sx, pt.sy);
+          const p = terrain.project(wp.x, wp.y, wp.alt || 90);
+          if (i === 0) hudCtx.moveTo(p.sx, p.sy); else hudCtx.lineTo(p.sx, p.sy);
         });
-        if (d.waypoints.length > 2) mapCtx.closePath();
-        mapCtx.stroke();
-        mapCtx.restore();
+        if (d.waypoints.length > 2) hudCtx.closePath();
+        hudCtx.stroke();
+        hudCtx.restore();
 
-        if (isSel) {
-          d.waypoints.forEach((wp, i) => {
-            const pt = worldToScreen(wp.x, wp.y);
-            const activeWp = i === (d.wpIndex % d.waypoints.length);
-            mapCtx.beginPath();
-            mapCtx.arc(pt.sx, pt.sy, activeWp ? 6 : 4, 0, Math.PI * 2);
-            mapCtx.fillStyle = activeWp ? '#19e3ff' : '#081229';
-            mapCtx.fill();
-            mapCtx.strokeStyle = '#19e3ff';
-            mapCtx.lineWidth = 1.4;
-            mapCtx.stroke();
-            mapCtx.font = '700 9px "JetBrains Mono", monospace';
-            mapCtx.fillStyle = '#a6b7d1';
-            mapCtx.textAlign = 'center';
-            mapCtx.fillText(`W${i + 1}`, pt.sx, pt.sy - 9);
-          });
-        }
+        d.waypoints.forEach((wp, i) => {
+          const p = terrain.project(wp.x, wp.y, wp.alt || 90);
+          hudCtx.beginPath();
+          hudCtx.arc(p.sx, p.sy, i === (d.wpIndex % d.waypoints.length) ? 5 : 3.5, 0, Math.PI * 2);
+          hudCtx.fillStyle = i === (d.wpIndex % d.waypoints.length) ? '#19e3ff' : '#050b1f';
+          hudCtx.fill();
+          hudCtx.strokeStyle = '#19e3ff';
+          hudCtx.stroke();
+        });
       }
 
-      // Flight trail
+      // 3D Flight trail
       if (d.trail.length > 1) {
-        mapCtx.beginPath();
+        hudCtx.beginPath();
         d.trail.forEach((tr, i) => {
-          const pt = worldToScreen(tr.x, tr.y);
-          if (i === 0) mapCtx.moveTo(pt.sx, pt.sy);
-          else mapCtx.lineTo(pt.sx, pt.sy);
+          const p = terrain.project(tr.x, tr.y, d.alt);
+          if (i === 0) hudCtx.moveTo(p.sx, p.sy); else hudCtx.lineTo(p.sx, p.sy);
         });
-        mapCtx.strokeStyle = d.mode === 'MANUAL' ? 'rgba(245, 158, 11, 0.55)' : `${d.color}66`;
-        mapCtx.lineWidth = isSel ? 2 : 1.2;
-        mapCtx.stroke();
+        hudCtx.strokeStyle = d.mode === 'MANUAL' ? 'rgba(245, 158, 11, 0.65)' : `${col}88`;
+        hudCtx.lineWidth = isSel ? 2 : 1.2;
+        hudCtx.stroke();
       }
 
-      const ground = worldToScreen(d.x, d.y, 0);
-      const air = worldToScreen(d.x, d.y, d.alt);
-
-      // Scan footprint ring on ground
+      // Vertical altitude light beam + scan footprint ring
       if (d.alt > 2) {
-        mapCtx.beginPath();
-        mapCtx.ellipse(ground.sx, ground.sy, (44 + d.alt * 0.35) * mapTransform.scale, (44 + d.alt * 0.35) * mapTransform.scale * (view3D ? 0.62 : 1), 0, 0, Math.PI * 2);
-        mapCtx.strokeStyle = isSel ? 'rgba(25, 227, 255, 0.28)' : 'rgba(255, 255, 255, 0.08)';
-        mapCtx.lineWidth = 1;
-        mapCtx.stroke();
+        hudCtx.beginPath();
+        hudCtx.moveTo(ground.sx, ground.sy);
+        hudCtx.lineTo(air.sx, air.sy);
+        hudCtx.strokeStyle = isSel ? `${col}cc` : `${col}66`;
+        hudCtx.lineWidth = 1.2;
+        hudCtx.stroke();
+
+        hudCtx.beginPath();
+        hudCtx.ellipse(ground.sx, ground.sy, 26, 13, 0, 0, Math.PI * 2);
+        hudCtx.strokeStyle = isSel ? 'rgba(25, 227, 255, 0.48)' : 'rgba(255, 255, 255, 0.16)';
+        hudCtx.lineWidth = 1;
+        hudCtx.stroke();
       }
 
-      // Altitude drop line in 3D view
-      if (view3D && d.alt > 2) {
-        mapCtx.beginPath();
-        mapCtx.moveTo(ground.sx, ground.sy);
-        mapCtx.lineTo(air.sx, air.sy);
-        mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-        mapCtx.lineWidth = 1;
-        mapCtx.stroke();
-
-        mapCtx.beginPath();
-        mapCtx.arc(ground.sx, ground.sy, 3, 0, Math.PI * 2);
-        mapCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        mapCtx.fill();
-      }
-
-      // Heading cone
-      if (d.alt > 2) {
-        mapCtx.save();
-        mapCtx.translate(air.sx, air.sy);
-        mapCtx.rotate(d.heading);
-        mapCtx.beginPath();
-        mapCtx.moveTo(0, 0);
-        mapCtx.arc(0, 0, 42 * Math.max(0.7, mapTransform.scale), -0.38, 0.38);
-        mapCtx.closePath();
-        mapCtx.fillStyle = d.mode === 'MANUAL' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(25, 227, 255, 0.14)';
-        mapCtx.fill();
-        mapCtx.restore();
-      }
-
-      // Drone body marker
-      const bodyColor = estopActive ? '#ef4444' : d.mode === 'MANUAL' ? '#f59e0b' : d.mode === 'RTH' ? '#2ee59d' : d.color;
-      mapCtx.save();
-      mapCtx.translate(air.sx, air.sy);
-      mapCtx.rotate(d.heading);
-
+      // Drone crisp quadcopter glyph
+      hudCtx.save();
+      hudCtx.translate(air.sx, air.sy);
       if (isSel) {
-        mapCtx.beginPath();
-        mapCtx.arc(0, 0, 16, 0, Math.PI * 2);
-        mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-        mapCtx.lineWidth = 1.4;
-        mapCtx.stroke();
+        hudCtx.beginPath();
+        hudCtx.arc(0, 0, 15, 0, Math.PI * 2);
+        hudCtx.strokeStyle = '#ffffff';
+        hudCtx.lineWidth = 1.3;
+        hudCtx.stroke();
       }
-
-      // 4 rotor arms
-      mapCtx.strokeStyle = '#ffffff';
-      mapCtx.lineWidth = 1.8;
-      mapCtx.beginPath();
-      mapCtx.moveTo(-7, -7); mapCtx.lineTo(7, 7);
-      mapCtx.moveTo(-7, 7); mapCtx.lineTo(7, -7);
-      mapCtx.stroke();
-
-      // Rotor rings
+      hudCtx.strokeStyle = '#fff';
+      hudCtx.lineWidth = 1.6;
+      hudCtx.beginPath();
+      hudCtx.moveTo(-6, -6); hudCtx.lineTo(6, 6);
+      hudCtx.moveTo(-6, 6); hudCtx.lineTo(6, -6);
+      hudCtx.stroke();
       const spin = d.alt > 2 && !simPaused ? clockTick * 18 : 0;
-      [[-7, -7], [7, -7], [-7, 7], [7, 7]].forEach(([rx, ry]) => {
-        mapCtx.beginPath();
-        mapCtx.arc(rx, ry, 4.2, spin, spin + Math.PI * 1.4);
-        mapCtx.strokeStyle = bodyColor;
-        mapCtx.lineWidth = 1.5;
-        mapCtx.stroke();
+      [[-6, -6], [6, -6], [-6, 6], [6, 6]].forEach(([rx, ry]) => {
+        hudCtx.beginPath();
+        hudCtx.arc(rx, ry, 3.8, spin, spin + Math.PI * 1.4);
+        hudCtx.strokeStyle = col;
+        hudCtx.stroke();
       });
+      hudCtx.beginPath();
+      hudCtx.arc(0, 0, 3, 0, Math.PI * 2);
+      hudCtx.fillStyle = col;
+      hudCtx.fill();
+      hudCtx.restore();
 
-      // Nose pointer triangle
-      mapCtx.beginPath();
-      mapCtx.moveTo(10, 0);
-      mapCtx.lineTo(-4, -4.5);
-      mapCtx.lineTo(-4, 4.5);
-      mapCtx.closePath();
-      mapCtx.fillStyle = bodyColor;
-      mapCtx.fill();
-      mapCtx.restore();
-
-      // Drone label pill
-      mapCtx.font = '700 10px "JetBrains Mono", monospace';
-      mapCtx.textAlign = 'center';
-      mapCtx.fillStyle = isSel ? '#ffffff' : '#b4c2d8';
-      mapCtx.fillText(`${d.id} · ${Math.round(d.alt)}m`, air.sx, air.sy - 20);
+      // Label pill
+      hudCtx.font = '700 10px "JetBrains Mono", monospace';
+      hudCtx.textAlign = 'center';
+      hudCtx.fillStyle = isSel ? '#fff' : '#cbd5e1';
+      hudCtx.fillText(`${d.id} · ${Math.round(d.alt)}m`, air.sx, air.sy - 19);
     });
   }
 
   // --------------------------------------------------------------------------
-  // Render Live Synthetic Drone Camera Feed (RGB / THERMAL)
+  // Live Synthetic Camera Feed (RGB / THERMAL)
   // --------------------------------------------------------------------------
   function renderCamera() {
     const d = getSelectedDrone();
     const s = SECTORS[sectorKey];
-    const cw = camCanvas.width;
-    const ch = camCanvas.height;
+    const cw = camCanvas.width, ch = camCanvas.height;
     const isThermal = camMode === 'thermal';
 
-    // Background terrain tone
-    camCtx.fillStyle = isThermal ? '#0b0e2e' : '#0b1824';
+    camCtx.fillStyle = isThermal ? '#0b0e2e' : '#091522';
     camCtx.fillRect(0, 0, cw, ch);
 
-    const viewScale = Math.max(0.9, 2.3 - (d.alt / 130)); // lower altitude zooms in
-    const pitchShift = (gimbalPitch + 90) * 0.45;
-
+    const viewScale = Math.max(0.9, 2.3 - (d.alt / 130));
     camCtx.save();
-    camCtx.translate(cw / 2, ch / 2 + pitchShift * 0.35);
+    camCtx.translate(cw / 2, ch / 2 + (gimbalPitch + 90) * 0.16);
     camCtx.rotate(-d.heading - Math.PI / 2);
     camCtx.scale(viewScale, viewScale);
     camCtx.translate(-d.x, -d.y);
 
-    // Fields
     s.fields.forEach((f) => {
-      camCtx.fillStyle = isThermal ? '#16204f' : '#122c24';
+      camCtx.fillStyle = isThermal ? '#16204f' : '#112c24';
       camCtx.fillRect(f.x, f.y, f.w, f.h);
-      camCtx.strokeStyle = isThermal ? 'rgba(90, 120, 220, 0.25)' : 'rgba(46, 229, 157, 0.14)';
-      camCtx.strokeRect(f.x, f.y, f.w, f.h);
     });
 
-    // River
     camCtx.beginPath();
-    s.riverPts.forEach(([rx, ry], i) => {
-      if (i === 0) camCtx.moveTo(rx, ry);
-      else camCtx.lineTo(rx, ry);
-    });
-    camCtx.strokeStyle = isThermal ? '#041d4a' : '#0a334e';
+    s.riverPts.forEach(([rx, ry], i) => (i === 0 ? camCtx.moveTo(rx, ry) : camCtx.lineTo(rx, ry)));
+    camCtx.strokeStyle = isThermal ? '#041d4a' : '#0c3b58';
     camCtx.lineWidth = 28;
     camCtx.lineCap = 'round';
     camCtx.stroke();
 
-    // Village buildings
     s.villages.forEach((v) => {
-      for (let i = 0; i < 9; i++) {
-        const ang = i * 0.72;
-        const dist = (i % 3) * 12;
-        const bx = v.x + Math.cos(ang) * dist;
-        const by = v.y + Math.sin(ang) * dist;
-        camCtx.fillStyle = isThermal ? '#2d2d6b' : '#2c3642';
+      for (let i = 0; i < 8; i++) {
+        const bx = v.x + Math.cos(i * 0.8) * (i % 3) * 11;
+        const by = v.y + Math.sin(i * 0.8) * (i % 3) * 11;
+        camCtx.fillStyle = isThermal ? '#2d2d6b' : '#334155';
         camCtx.fillRect(bx - 5, by - 4, 10, 8);
-        if (!isThermal && i % 2 === 0) {
-          camCtx.fillStyle = 'rgba(255, 195, 95, 0.75)';
-          camCtx.fillRect(bx - 1, by - 1, 2.2, 2.2);
-        }
       }
     });
 
-    // Hazards (glowing fire / smoke or water plume)
     hazards.forEach((hz) => {
       if (hz.status === 'DISMISSED') return;
       const isWater = hz.type.toLowerCase().includes('water');
       const r = hz.radius * 0.55 * (0.94 + Math.sin(clockTick * 6) * 0.06);
       const grad = camCtx.createRadialGradient(hz.x, hz.y, 2, hz.x, hz.y, r);
       if (isThermal) {
-        if (isWater) {
-          grad.addColorStop(0, '#00e5ff');
-          grad.addColorStop(0.5, 'rgba(0, 120, 255, 0.6)');
-          grad.addColorStop(1, 'rgba(0, 0, 80, 0)');
-        } else {
-          grad.addColorStop(0, '#ffffff');
-          grad.addColorStop(0.25, '#ffee32');
-          grad.addColorStop(0.55, '#ff4d00');
-          grad.addColorStop(1, 'rgba(120, 0, 90, 0)');
-        }
+        grad.addColorStop(0, isWater ? '#00e5ff' : '#ffffff');
+        grad.addColorStop(0.3, isWater ? 'rgba(0,120,255,0.65)' : '#ffee32');
+        grad.addColorStop(0.65, isWater ? 'rgba(0,0,100,0)' : '#ff4d00');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
       } else {
-        if (isWater) {
-          grad.addColorStop(0, 'rgba(25, 227, 255, 0.55)');
-          grad.addColorStop(1, 'rgba(10, 50, 80, 0)');
-        } else {
-          grad.addColorStop(0, 'rgba(255, 175, 45, 0.95)');
-          grad.addColorStop(0.4, 'rgba(230, 80, 20, 0.65)');
-          grad.addColorStop(1, 'rgba(30, 35, 45, 0)');
-        }
+        grad.addColorStop(0, isWater ? 'rgba(25,227,255,0.55)' : 'rgba(255,175,45,0.95)');
+        grad.addColorStop(0.45, isWater ? 'rgba(10,50,80,0)' : 'rgba(230,80,20,0.65)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
       }
       camCtx.fillStyle = grad;
       camCtx.beginPath();
       camCtx.arc(hz.x, hz.y, r, 0, Math.PI * 2);
       camCtx.fill();
-
-      // Smoke plume drifting NE
-      if (!isThermal && !isWater) {
-        camCtx.fillStyle = 'rgba(25, 30, 38, 0.5)';
-        for (let i = 1; i <= 4; i++) {
-          camCtx.beginPath();
-          camCtx.arc(hz.x + i * 10 + Math.sin(clockTick + i) * 3, hz.y - i * 8, 8 + i * 4, 0, Math.PI * 2);
-          camCtx.fill();
-        }
-      }
     });
-
     camCtx.restore();
 
-    // Subtle scanline vignette + aviation crosshair HUD
-    camCtx.strokeStyle = isThermal ? 'rgba(255, 230, 80, 0.55)' : 'rgba(25, 227, 255, 0.55)';
-    camCtx.lineWidth = 1;
-    const cx = cw / 2;
-    const cy = ch / 2;
+    // Crosshair + telemetry strip
+    const cx = cw / 2, cy = ch / 2;
+    camCtx.strokeStyle = isThermal ? 'rgba(255,230,80,0.55)' : 'rgba(25,227,255,0.55)';
     camCtx.beginPath();
-    camCtx.moveTo(cx - 16, cy); camCtx.lineTo(cx - 5, cy);
-    camCtx.moveTo(cx + 5, cy); camCtx.lineTo(cx + 16, cy);
-    camCtx.moveTo(cx, cy - 16); camCtx.lineTo(cx, cy - 5);
-    camCtx.moveTo(cx, cy + 5); camCtx.lineTo(cx, cy + 16);
+    camCtx.moveTo(cx - 14, cy); camCtx.lineTo(cx - 4, cy);
+    camCtx.moveTo(cx + 4, cy); camCtx.lineTo(cx + 14, cy);
+    camCtx.moveTo(cx, cy - 14); camCtx.lineTo(cx, cy - 4);
+    camCtx.moveTo(cx, cy + 4); camCtx.lineTo(cx, cy + 14);
     camCtx.stroke();
 
-    // Bottom HUD bar inside camera viewport
-    camCtx.fillStyle = 'rgba(3, 7, 20, 0.72)';
-    camCtx.fillRect(0, ch - 22, cw, 22);
-    camCtx.font = '600 10px "JetBrains Mono", monospace';
+    camCtx.fillStyle = 'rgba(3,7,20,0.72)';
+    camCtx.fillRect(0, ch - 20, cw, 20);
+    camCtx.font = '600 9.5px "JetBrains Mono", monospace';
     camCtx.fillStyle = '#e6eefc';
     camCtx.textAlign = 'left';
     const hdgDeg = ((Math.round((d.heading * 180) / Math.PI) + 90) % 360 + 360) % 360;
-    camCtx.fillText(`HDG ${String(hdgDeg).padStart(3, '0')}°  ALT ${Math.round(d.alt)}m  GIM ${gimbalPitch}°`, 8, ch - 7);
+    camCtx.fillText(`HDG ${String(hdgDeg).padStart(3, '0')}°  ALT ${Math.round(d.alt)}m  GIM ${gimbalPitch}°`, 8, ch - 6);
     camCtx.textAlign = 'right';
-    camCtx.fillStyle = isThermal ? '#fbbf24' : '#2ee59d';
-    camCtx.fillText(d.sensors.flame !== 'None' ? 'HOTSPOT' : 'CLEAR', cw - 8, ch - 7);
+    camCtx.fillStyle = d.sensors.flame !== 'None' ? '#fbbf24' : '#2ee59d';
+    camCtx.fillText(d.sensors.flame !== 'None' ? 'HOTSPOT' : 'CLEAR', cw - 8, ch - 6);
   }
 
   // --------------------------------------------------------------------------
-  // UI Sync & Lists
+  // UI Render & Sync
   // --------------------------------------------------------------------------
   function renderFleetList() {
     $('#fleet-list').innerHTML = drones.map((d) => {
       const battClass = d.battery < 20 ? 'is-low' : d.battery < 40 ? 'is-warn' : '';
       const modeClass = estopActive ? 'mode-estop' : d.mode === 'MANUAL' ? 'mode-manual' : d.mode === 'RTH' ? 'mode-rth' : d.mode === 'LANDED' ? 'mode-landed' : 'mode-auto';
-      const modeText = estopActive ? 'ESTOP' : d.mode;
       return `
         <button type="button" class="drone-card ${d.id === selectedDroneId ? 'is-selected' : ''}" data-select-drone="${d.id}" role="option" aria-selected="${d.id === selectedDroneId}">
           <div class="drone-card-top">
             <span class="drone-card-id">${d.id}</span>
-            <span class="mode-chip ${modeClass}">${modeText}</span>
+            <span class="mode-chip ${modeClass}">${estopActive ? 'ESTOP' : d.mode}</span>
           </div>
           <span class="drone-card-role">${d.role}</span>
-          <div class="drone-card-stats">
-            <span>ALT ${Math.round(d.alt)}m</span>
-            <span>${d.speed.toFixed(1)} m/s</span>
-            <span>${Math.round(d.battery)}%</span>
-          </div>
+          <div class="drone-card-stats"><span>ALT ${Math.round(d.alt)}m</span><span>${d.speed.toFixed(1)} m/s</span><span>${Math.round(d.battery)}%</span></div>
           <div class="batt-track"><div class="batt-fill ${battClass}" style="width:${d.battery}%"></div></div>
         </button>
       `;
     }).join('');
 
-    $$('[data-select-drone]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedDroneId = btn.dataset.selectDrone;
-        syncUI();
-      });
-    });
-
-    const onlineCount = drones.filter((d) => d.mode !== 'LANDED').length;
-    $('#fleet-online-count').textContent = `${onlineCount} / ${drones.length} Airborne`;
+    $$('[data-select-drone]').forEach((btn) => btn.addEventListener('click', () => {
+      selectedDroneId = btn.dataset.selectDrone;
+      syncUI();
+    }));
+    $('#fleet-online-count').textContent = `${drones.filter((d) => d.mode !== 'LANDED').length} / ${drones.length} Airborne`;
   }
 
   function renderWaypoints() {
     const d = getSelectedDrone();
     $('#wp-count-label').textContent = `${d.waypoints.length} WPs`;
-    if (d.waypoints.length === 0) {
-      $('#wp-list').innerHTML = `<li class="wp-item"><span>No waypoints queued. Click "+ Waypoint" on map.</span></li>`;
-      return;
-    }
-    $('#wp-list').innerHTML = d.waypoints.map((wp, i) => {
-      const ll = worldToLatLon(wp.x, wp.y);
-      const isTarget = d.mode === 'AUTO' && i === (d.wpIndex % d.waypoints.length);
-      return `<li class="wp-item ${isTarget ? 'is-target' : ''}"><span>WP-${i + 1}${isTarget ? ' →' : ''}</span><span>${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)}</span></li>`;
-    }).join('');
+    $('#wp-list').innerHTML = d.waypoints.length === 0
+      ? `<li class="wp-item"><span>No waypoints queued.</span></li>`
+      : d.waypoints.map((wp, i) => {
+          const ll = worldToLatLon(wp.x, wp.y);
+          const isT = d.mode === 'AUTO' && i === (d.wpIndex % d.waypoints.length);
+          return `<li class="wp-item ${isT ? 'is-target' : ''}"><span>WP-${i + 1}${isT ? ' →' : ''}</span><span>${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)}</span></li>`;
+        }).join('');
   }
 
   function renderAlerts() {
     const pending = hazards.filter((h) => h.detected && h.status === 'PENDING').length;
     $('#alerts-count-badge').textContent = String(pending);
-
     const visible = hazards.filter((h) => h.detected);
-    if (visible.length === 0) {
-      $('#alerts-list').innerHTML = `<p class="muted-xs">No detected hazards yet. Click <strong>+ Test Hazard</strong> on the map to test autonomous detection.</p>`;
-      return;
-    }
+    $('#alerts-list').innerHTML = visible.length === 0
+      ? `<p class="muted-xs">No detected hazards yet.</p>`
+      : visible.map((hz) => {
+          const ll = worldToLatLon(hz.x, hz.y);
+          const cls = hz.status === 'VERIFIED' ? 'is-verified' : hz.status === 'DISMISSED' ? 'is-dismissed' : '';
+          return `
+            <div class="alert-card ${cls}">
+              <div class="alert-card-head"><span>${hz.type}</span><span class="alert-badge">${hz.status}</span></div>
+              <div class="alert-card-meta">${hz.id} · ${hz.detectedBy} · ${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)}</div>
+              <div class="alert-actions">
+                <button type="button" class="cmd-btn cmd-btn-xs ${isAuth() ? '' : 'is-locked'}" data-inspect-hz="${hz.id}">Inspect</button>
+                <button type="button" class="cmd-btn cmd-btn-xs cmd-btn-cyan ${isAuth() ? '' : 'is-locked'}" data-verify-hz="${hz.id}" ${hz.status === 'VERIFIED' ? 'disabled' : ''}>Verify</button>
+                <button type="button" class="cmd-btn cmd-btn-xs ${isAuth() ? '' : 'is-locked'}" data-dismiss-hz="${hz.id}" ${hz.status === 'DISMISSED' ? 'disabled' : ''}>Dismiss</button>
+              </div>
+            </div>
+          `;
+        }).join('');
 
-    $('#alerts-list').innerHTML = visible.map((hz) => {
-      const ll = worldToLatLon(hz.x, hz.y);
-      const cls = hz.status === 'VERIFIED' ? 'is-verified' : hz.status === 'DISMISSED' ? 'is-dismissed' : '';
-      return `
-        <div class="alert-card ${cls}">
-          <div class="alert-card-head">
-            <span>${hz.type}</span>
-            <span class="alert-badge">${hz.status}</span>
-          </div>
-          <div class="alert-card-meta">${hz.id} · By ${hz.detectedBy} · ${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)}</div>
-          <div class="alert-actions">
-            <button type="button" class="cmd-btn cmd-btn-xs" data-inspect-hz="${hz.id}">Inspect</button>
-            <button type="button" class="cmd-btn cmd-btn-xs cmd-btn-cyan" data-verify-hz="${hz.id}" ${hz.status === 'VERIFIED' ? 'disabled' : ''}>Verify</button>
-            <button type="button" class="cmd-btn cmd-btn-xs" data-dismiss-hz="${hz.id}" ${hz.status === 'DISMISSED' ? 'disabled' : ''}>Dismiss</button>
-          </div>
-        </div>
-      `;
-    }).join('');
+    $$('[data-inspect-hz]').forEach((b) => b.addEventListener('click', () => {
+      if (!requireAuth('op', () => b.click())) return;
+      const hz = hazards.find((h) => h.id === b.dataset.inspectHz);
+      if (!hz) return;
+      const d = getSelectedDrone();
+      d.mode = 'AUTO'; d.alt = Math.max(d.alt, 78);
+      d.waypoints = [{ x: hz.x, y: hz.y, alt: 76 }, { x: hz.x + 52, y: hz.y + 42, alt: 80 }, { x: hz.x - 52, y: hz.y + 42, alt: 80 }];
+      d.wpIndex = 0;
+      addLog('DISPATCH', `${operator.id} dispatched ${d.id} to inspect ${hz.id}.`);
+      syncUI();
+    }));
 
-    $$('[data-inspect-hz]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const hz = hazards.find((h) => h.id === b.dataset.inspectHz);
-        if (!hz) return;
-        const d = getSelectedDrone();
-        if (d.mode === 'LANDED') { d.alt = 40; }
-        d.mode = 'AUTO';
-        d.waypoints = [{ x: hz.x, y: hz.y, alt: 78 }, { x: hz.x + 55, y: hz.y + 45, alt: 82 }, { x: hz.x - 55, y: hz.y + 45, alt: 82 }];
-        d.wpIndex = 0;
-        addLog('DISPATCH', `${d.id} dispatched autonomously to inspect ${hz.id}.`);
-        showToast(`${d.id} heading to inspect ${hz.id}`);
-        syncUI();
-      });
-    });
+    $$('[data-verify-hz]').forEach((b) => b.addEventListener('click', () => {
+      if (!requireAuth('op', () => b.click())) return;
+      const hz = hazards.find((h) => h.id === b.dataset.verifyHz);
+      if (!hz) return;
+      hz.status = 'VERIFIED';
+      addLog('VERIFY', `${operator.id} verified ${hz.id} for response team.`);
+      renderAlerts();
+    }));
 
-    $$('[data-verify-hz]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (!requireAuth(() => b.click())) return;
-        const hz = hazards.find((h) => h.id === b.dataset.verifyHz);
-        if (!hz) return;
-        hz.status = 'VERIFIED';
-        addLog('VERIFY', `${operator.id} confirmed ${hz.id} (${hz.type}) for response team.`);
-        renderAlerts();
-      });
-    });
-
-    $$('[data-dismiss-hz]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (!requireAuth(() => b.click())) return;
-        const hz = hazards.find((h) => h.id === b.dataset.dismissHz);
-        if (!hz) return;
-        hz.status = 'DISMISSED';
-        addLog('DISMISS', `${operator.id} dismissed ${hz.id} as cleared.`);
-        renderAlerts();
-      });
-    });
+    $$('[data-dismiss-hz]').forEach((b) => b.addEventListener('click', () => {
+      if (!requireAuth('op', () => b.click())) return;
+      const hz = hazards.find((h) => h.id === b.dataset.dismissHz);
+      if (!hz) return;
+      hz.status = 'DISMISSED';
+      addLog('DISMISS', `${operator.id} dismissed ${hz.id}.`);
+      renderAlerts();
+    }));
   }
 
   function renderLogs() {
-    $('#log-list').innerHTML = logs.slice(0, 30).map((l) => `
+    $('#log-list').innerHTML = logs.slice(0, 35).map((l) => `
       <div class="log-entry ${l.level === 'warn' ? 'log-warn' : l.level === 'danger' ? 'log-danger' : ''}">
         <strong>[${l.time}] ${l.tag}:</strong> ${l.msg}
       </div>
@@ -1089,37 +1213,50 @@
     $('#t-spd').textContent = `${d.speed.toFixed(1)} m/s`;
     $('#t-hdg').textContent = `${String(hdgDeg).padStart(3, '0')}°`;
 
-    const battEl = $('#t-batt');
-    battEl.textContent = `${Math.round(d.battery)}%`;
+    const battEl = $('#t-batt'); battEl.textContent = `${Math.round(d.battery)}%`;
     battEl.className = d.battery < 20 ? 'is-danger' : d.battery < 40 ? 'is-alert' : 'is-ok';
 
-    const tempEl = $('#t-temp');
-    tempEl.textContent = `${d.sensors.temp.toFixed(1)} °C`;
+    const tempEl = $('#t-temp'); tempEl.textContent = `${d.sensors.temp.toFixed(1)} °C`;
     tempEl.className = d.sensors.temp > 42 ? 'is-danger' : d.sensors.temp > 36 ? 'is-alert' : '';
 
-    const smokeEl = $('#t-smoke');
-    smokeEl.textContent = `${d.sensors.smoke}%`;
+    const smokeEl = $('#t-smoke'); smokeEl.textContent = `${d.sensors.smoke}%`;
     smokeEl.className = d.sensors.smoke > 60 ? 'is-danger' : d.sensors.smoke > 30 ? 'is-alert' : 'is-ok';
 
-    const gasEl = $('#t-gas');
-    gasEl.textContent = d.sensors.gas;
+    const gasEl = $('#t-gas'); gasEl.textContent = d.sensors.gas;
     gasEl.className = d.sensors.gas === 'CO Spike' ? 'is-danger' : d.sensors.gas === 'Trace' ? 'is-alert' : 'is-ok';
 
-    const flameEl = $('#t-flame');
-    flameEl.textContent = d.sensors.flame;
+    const flameEl = $('#t-flame'); flameEl.textContent = d.sensors.flame;
     flameEl.className = d.sensors.flame === 'High' ? 'is-danger' : d.sensors.flame === 'Watch' ? 'is-alert' : 'is-ok';
+
+    if (isAuth() && sessionExpiresAt > 0) {
+      const rem = Math.max(0, Math.floor((sessionExpiresAt - Date.now()) / 1000));
+      $('#session-timer').textContent = `${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}`;
+    } else {
+      $('#session-timer').textContent = 'Read-Only';
+    }
   }
 
   function syncUI() {
+    const auth = isAuth();
     const d = getSelectedDrone();
-    $('#selected-drone-tag').textContent = d.id;
+
+    // Update topbar operator button
+    $('#operator-auth-btn').classList.toggle('is-auth', auth);
+    $('#op-lock-icon').textContent = auth ? '✓' : '🔒';
+    $('#op-role-label').textContent = auth ? `${operator.id} (${operator.role === 'Admin' ? 'Admin' : 'Op'})` : 'Locked · Read-Only';
+    $('#op-action-tag').textContent = auth ? 'Switch' : 'Sign In';
+    $('#signout-btn').hidden = !auth;
+
+    // Lock badges on control buttons
+    $('#control-lock-badge').textContent = auth ? `UNLOCKED · ${operator.id}` : '🔒 AUTH REQUIRED';
+    $('#control-lock-badge').classList.toggle('is-open', auth);
+    $$('[data-requires-auth], .seg-btn').forEach((el) => el.classList.toggle('is-locked', !auth));
+
     $$('.seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === d.mode));
-    $('#manual-dock').hidden = d.mode !== 'MANUAL';
-    $('.map-viewport').classList.toggle('has-manual', d.mode === 'MANUAL');
-    $('#manual-lock-badge').textContent = `MANUAL ACTIVE · ${operator.id} (${operator.role})`;
-    $('#op-role-label').textContent = operator.role === 'Viewer' ? 'Viewer (Read-Only)' : `${operator.id} · ${operator.role}`;
-    $('#op-action-tag').textContent = operator.role === 'Viewer' ? 'Sign In' : 'Switch';
-    $('#cam-status-tag').textContent = `SYNTHETIC FEED · ${camMode.toUpperCase()}`;
+    $('#manual-dock').hidden = !(auth && d.mode === 'MANUAL');
+    $('#map-viewport').classList.toggle('has-manual', auth && d.mode === 'MANUAL');
+    $('#manual-lock-badge').textContent = `MANUAL · ${operator.id} (${operator.role})`;
+
     renderFleetList();
     renderWaypoints();
     renderAlerts();
@@ -1127,479 +1264,313 @@
   }
 
   // --------------------------------------------------------------------------
-  // Authentication Gate
-  // --------------------------------------------------------------------------
-  const authModal = $('#auth-modal');
-  let afterAuthAction = null;
-
-  function requireAuth(callback) {
-    if (hasControlPermission()) return true;
-    afterAuthAction = callback || null;
-    $('#auth-error').hidden = true;
-    authModal.hidden = false;
-    $('#auth-operator-id').focus();
-    return false;
-  }
-
-  $('#operator-auth-btn').addEventListener('click', () => {
-    afterAuthAction = null;
-    $('#auth-error').hidden = true;
-    authModal.hidden = false;
-  });
-
-  function closeAuthModal() {
-    authModal.hidden = true;
-    pendingManualDroneId = null;
-  }
-
-  $('#auth-modal-close').addEventListener('click', closeAuthModal);
-  $('#auth-cancel-btn').addEventListener('click', closeAuthModal);
-  authModal.addEventListener('click', (e) => {
-    if (e.target === authModal) closeAuthModal();
-  });
-
-  $('#auth-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const id = $('#auth-operator-id').value.trim() || 'OP-01';
-    const role = $('#auth-role-select').value;
-
-    if (role === 'Viewer') {
-      operator = { id, role };
-      $('#auth-error').textContent = 'Viewer role is read-only. Select Authorised Operator or Admin to control drones.';
-      $('#auth-error').hidden = false;
-      addLog('AUTH', `Read-only session (${id}) blocked from flight control.`, 'warn');
-      syncUI();
-      return;
-    }
-
-    operator = { id, role };
-    addLog('AUTH', `${id} authenticated as ${role}. Single-operator control enabled.`);
-    const cb = afterAuthAction;
-    const manualId = pendingManualDroneId;
-    afterAuthAction = null;
-    pendingManualDroneId = null;
-    authModal.hidden = true;
-
-    if (manualId) {
-      selectedDroneId = manualId;
-      activateMode('MANUAL');
-    } else if (cb) {
-      cb();
-    }
-    syncUI();
-  });
-
-  // --------------------------------------------------------------------------
-  // Mode & Flight Commands
+  // Flight Control Handlers (ALL Strictly Authenticated!)
   // --------------------------------------------------------------------------
   function activateMode(mode) {
+    if (!requireAuth('op', () => activateMode(mode))) return;
     const d = getSelectedDrone();
+    estopActive = false;
     if (mode === 'MANUAL') {
-      if (!hasControlPermission()) {
-        pendingManualDroneId = d.id;
-        requireAuth();
-        return;
-      }
-      estopActive = false;
       if (d.alt < 12) d.alt = 45;
-      d.mode = 'MANUAL';
-      d.orbitCenter = null;
-      addLog('MODE', `${d.id} switched to MANUAL by ${operator.id}.`, 'warn');
-      showToast(`${d.id} MANUAL — Use WASD / Arrows or joysticks`);
+      d.mode = 'MANUAL'; d.orbitCenter = null;
+      addLog('MODE', `${operator.id} unlocked MANUAL on ${d.id}.`, 'warn');
+      showToast(`${d.id} MANUAL — WASD/Arrows or joysticks`);
     } else if (mode === 'RTH') {
-      if (!requireAuth(() => activateMode('RTH'))) return;
-      estopActive = false;
-      d.mode = 'RTH';
-      d.orbitCenter = null;
-      addLog('MODE', `${d.id} returning to Home Base (RTH).`);
-      showToast(`${d.id}: Returning to Home Base`);
+      d.mode = 'RTH'; d.orbitCenter = null;
+      addLog('MODE', `${operator.id} commanded RTH on ${d.id}.`);
+      showToast(`${d.id} returning to Home Base`);
     } else {
-      estopActive = false;
       if (d.alt < 12) d.alt = 85;
-      d.mode = 'AUTO';
-      d.orbitCenter = null;
-      addLog('MODE', `${d.id} switched to AUTO autonomous patrol.`);
-      showToast(`${d.id}: Autonomous Patrol Active`);
+      d.mode = 'AUTO'; d.orbitCenter = null;
+      addLog('MODE', `${operator.id} set ${d.id} to AUTO patrol.`);
     }
     emitCommand({ type: 'COMMAND', droneId: d.id, mode: d.mode });
     syncUI();
   }
 
-  $$('.seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => activateMode(btn.dataset.mode));
-  });
-
+  $$('.seg-btn').forEach((b) => b.addEventListener('click', () => activateMode(b.dataset.mode)));
   $('#exit-manual-btn').addEventListener('click', () => activateMode('AUTO'));
 
   $('#cmd-takeoff').addEventListener('click', () => {
-    if (!requireAuth(() => $('#cmd-takeoff').click())) return;
-    const d = getSelectedDrone();
-    estopActive = false;
-    d.alt = Math.max(d.alt, 65);
-    d.mode = 'AUTO';
-    addLog('FLIGHT', `${d.id} takeoff commanded — climbing to ${Math.round(d.alt)}m.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#cmd-takeoff').click())) return;
+    const d = getSelectedDrone(); estopActive = false; d.alt = Math.max(d.alt, 68); d.mode = 'AUTO';
+    addLog('FLIGHT', `${operator.id} commanded ${d.id} Takeoff.`); syncUI();
   });
-
   $('#cmd-hover').addEventListener('click', () => {
-    if (!requireAuth(() => $('#cmd-hover').click())) return;
-    const d = getSelectedDrone();
-    d.mode = 'HOVER';
-    addLog('FLIGHT', `${d.id} holding GPS hover position.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#cmd-hover').click())) return;
+    getSelectedDrone().mode = 'HOVER'; addLog('FLIGHT', `${operator.id} held ${selectedDroneId} in Hover.`); syncUI();
   });
-
   $('#cmd-land').addEventListener('click', () => {
-    if (!requireAuth(() => $('#cmd-land').click())) return;
-    const d = getSelectedDrone();
-    d.mode = 'LAND';
-    addLog('FLIGHT', `${d.id} landing sequence started.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#cmd-land').click())) return;
+    getSelectedDrone().mode = 'LAND'; addLog('FLIGHT', `${operator.id} commanded ${selectedDroneId} Land.`); syncUI();
   });
-
   $('#cmd-resume').addEventListener('click', () => {
-    estopActive = false;
-    const d = getSelectedDrone();
-    if (d.waypoints.length === 0) d.waypoints = cloneWaypoints(DEFAULT_PATROLS[d.id]);
-    d.alt = Math.max(d.alt, 85);
-    d.mode = 'AUTO';
-    addLog('MISSION', `${d.id} resumed autonomous patrol.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#cmd-resume').click())) return;
+    const d = getSelectedDrone(); estopActive = false;
+    if (!d.waypoints.length) d.waypoints = cloneWaypoints(DEFAULT_PATROLS[d.id]);
+    d.alt = Math.max(d.alt, 85); d.mode = 'AUTO';
+    addLog('MISSION', `${operator.id} resumed ${d.id} patrol.`); syncUI();
   });
-
   $('#cmd-recharge').addEventListener('click', () => {
-    const d = getSelectedDrone();
-    d.battery = 100;
-    d.alt = 85;
-    d.mode = 'AUTO';
-    estopActive = false;
-    addLog('MAINT', `${d.id} battery reset to 100% (simulation).`);
-    showToast(`${d.id} recharged to 100%`);
-    syncUI();
+    if (!requireAuth('op', () => $('#cmd-recharge').click())) return;
+    const d = getSelectedDrone(); d.battery = 100; d.alt = 85; d.mode = 'AUTO'; estopActive = false;
+    addLog('MAINT', `${operator.id} recharged ${d.id} to 100%.`); syncUI();
   });
-
   $('#btn-default-patrol').addEventListener('click', () => {
-    const d = getSelectedDrone();
-    d.waypoints = cloneWaypoints(DEFAULT_PATROLS[d.id]);
-    d.wpIndex = 0;
-    d.mode = 'AUTO';
-    d.alt = Math.max(d.alt, 85);
-    addLog('MISSION', `${d.id} loaded default sector patrol route.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#btn-default-patrol').click())) return;
+    const d = getSelectedDrone(); d.waypoints = cloneWaypoints(DEFAULT_PATROLS[d.id]); d.wpIndex = 0; d.mode = 'AUTO';
+    addLog('MISSION', `${operator.id} loaded default patrol on ${d.id}.`); syncUI();
   });
-
   $('#btn-orbit-mode').addEventListener('click', () => {
-    const d = getSelectedDrone();
-    d.orbitCenter = { x: d.x, y: d.y };
-    d.orbitAngle = 0;
-    d.alt = Math.max(d.alt, 75);
-    d.mode = 'ORBIT';
-    addLog('MISSION', `${d.id} orbiting current position.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#btn-orbit-mode').click())) return;
+    const d = getSelectedDrone(); d.orbitCenter = { x: d.x, y: d.y }; d.orbitAngle = 0; d.alt = Math.max(d.alt, 75); d.mode = 'ORBIT';
+    addLog('MISSION', `${operator.id} set ${d.id} to Orbit.`); syncUI();
   });
-
   $('#btn-clear-wp').addEventListener('click', () => {
-    const d = getSelectedDrone();
-    d.waypoints = [];
-    addLog('MISSION', `${d.id} waypoint queue cleared.`);
-    syncUI();
+    if (!requireAuth('op', () => $('#btn-clear-wp').click())) return;
+    getSelectedDrone().waypoints = []; addLog('MISSION', `${operator.id} cleared waypoints on ${selectedDroneId}.`); syncUI();
   });
-
   $('#sim-pause-btn').addEventListener('click', (e) => {
-    simPaused = !simPaused;
-    e.currentTarget.textContent = simPaused ? 'Resume' : 'Pause';
-    e.currentTarget.setAttribute('aria-pressed', String(simPaused));
-    addLog('SIM', simPaused ? 'Simulation paused.' : 'Simulation resumed.');
+    if (!requireAuth('op', () => $('#sim-pause-btn').click())) return;
+    simPaused = !simPaused; e.currentTarget.textContent = simPaused ? 'Resume' : 'Pause';
+    addLog('SIM', `${operator.id} ${simPaused ? 'paused' : 'resumed'} simulation.`);
   });
-
   $('#estop-btn').addEventListener('click', () => {
+    if (!requireAuth('op', () => $('#estop-btn').click())) return;
     estopActive = !estopActive;
-    if (estopActive) {
-      drones.forEach((d) => { d.vx = 0; d.vy = 0; });
-      addLog('E-STOP', 'EMERGENCY STOP ACTIVE — All units holding position!', 'danger');
-      showToast('E-STOP ACTIVE — Click E-STOP ALL again to clear');
-    } else {
-      addLog('E-STOP', 'Emergency Stop cleared. Units resuming assigned mode.');
-      showToast('E-STOP cleared');
-    }
+    if (estopActive) { drones.forEach((d) => { d.vx = 0; d.vy = 0; }); addLog('E-STOP', `${operator.id} engaged E-STOP ALL!`, 'danger'); showToast('E-STOP ACTIVE'); }
+    else { addLog('E-STOP', `${operator.id} cleared E-STOP.`); showToast('E-STOP cleared'); }
     syncUI();
   });
 
   // --------------------------------------------------------------------------
-  // Map Interactions (Click to Select / Go-To / Add Waypoint / Spawn Hazard)
+  // 3D Terrain Camera Controls (Drag Orbit, Wheel Zoom, Themes & 4K/8K)
   // --------------------------------------------------------------------------
-  $$('[data-sector]').forEach((b) => b.addEventListener('click', () => initSector(b.dataset.sector)));
+  function setTheme(theme) {
+    terrain.setTheme(theme);
+    $$('[data-theme]').forEach((b) => b.classList.toggle('is-active', b.dataset.theme === theme));
+  }
 
-  $('#view-2d-btn').addEventListener('click', () => {
-    view3D = false;
-    $('#view-2d-btn').classList.add('is-active');
-    $('#view-3d-btn').classList.remove('is-active');
-    resizeMapCanvas();
-  });
+  function setQuality(q) {
+    terrain.setQuality(q);
+    resizeViewports();
+    $$('[data-quality]').forEach((b) => b.classList.toggle('is-active', b.dataset.quality === q));
+    showToast(`Render target: ${terrain.getResolutionLabel()}`);
+  }
+
+  function setCamMode(m) {
+    camMode = m;
+    $$('[data-cam]').forEach((c) => c.classList.toggle('is-active', c.dataset.cam === m));
+    $('#cam-status-tag').textContent = `SYNTHETIC FEED · ${m.toUpperCase()}`;
+  }
+
+  $$('[data-theme]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+  $$('[data-quality]').forEach((b) => b.addEventListener('click', () => setQuality(b.dataset.quality)));
+  $$('[data-sector]').forEach((b) => b.addEventListener('click', () => initSector(b.dataset.sector)));
+  $$('[data-cam]').forEach((b) => b.addEventListener('click', () => setCamMode(b.dataset.cam)));
 
   $('#view-3d-btn').addEventListener('click', () => {
-    view3D = true;
-    $('#view-3d-btn').classList.add('is-active');
-    $('#view-2d-btn').classList.remove('is-active');
-    resizeMapCanvas();
+    terrain.cameraPitch = 0.86; terrain.cameraYaw = 0; terrain.cameraDist = 11.4;
+    $('#view-3d-btn').classList.add('is-active'); $('#view-2d-btn').classList.remove('is-active');
+  });
+  $('#view-2d-btn').addEventListener('click', () => {
+    terrain.cameraPitch = 1.48; terrain.cameraYaw = 0; terrain.cameraDist = 10.6;
+    $('#view-2d-btn').classList.add('is-active'); $('#view-3d-btn').classList.remove('is-active');
+  });
+  $('#zoom-in-btn').addEventListener('click', () => { terrain.cameraDist = Math.max(5.5, terrain.cameraDist - 1.4); });
+  $('#zoom-out-btn').addEventListener('click', () => { terrain.cameraDist = Math.min(20, terrain.cameraDist + 1.4); });
+  $('#zoom-reset-btn').addEventListener('click', () => { terrain.cameraPitch = 0.86; terrain.cameraYaw = 0; terrain.cameraDist = 11.4; });
+
+  $('#snapshot-btn').addEventListener('click', () => {
+    const targetW = terrain.quality === '8k' ? 7680 : terrain.quality === '2k' ? 2560 : terrain.quality === 'hd' ? 1920 : 3840;
+    const snap = terrain.captureHighResPNG(targetW, Math.round(targetW * 0.5625), hudCanvas, clockTick);
+    const a = document.createElement('a');
+    a.href = snap.dataUrl;
+    a.download = `skyhelp-3d-${sectorKey}-${snap.width}x${snap.height}.png`;
+    a.click();
+    showToast(`Exported PNG (${snap.width}×${snap.height})`);
+    addLog('EXPORT', `Saved 3D terrain snapshot (${snap.width}×${snap.height}).`);
   });
 
-  $$('[data-tool]').forEach((b) => {
-    b.addEventListener('click', () => {
-      activeTool = b.dataset.tool;
-      $$('[data-tool]').forEach((t) => t.classList.toggle('is-active', t === b));
-      showToast(
-        activeTool === 'waypoint' ? 'Click anywhere on map to append a waypoint' :
-        activeTool === 'hazard' ? 'Click map to spawn a test fire/smoke hazard' :
-        'Click a drone to select, or map to fly Go-To'
-      );
-    });
+  $$('[data-tool]').forEach((b) => b.addEventListener('click', () => {
+    activeTool = b.dataset.tool;
+    $$('[data-tool]').forEach((t) => t.classList.toggle('is-active', t === b));
+    hudCanvas.classList.toggle('mode-crosshair', activeTool !== 'goto');
+  }));
+
+  // Drag to orbit 3D map, click to interact
+  let dragStart = null;
+  let dragged = false;
+  hudCanvas.addEventListener('pointerdown', (e) => {
+    dragStart = { x: e.clientX, y: e.clientY, yaw: terrain.cameraYaw, pitch: terrain.cameraPitch };
+    dragged = false;
   });
+  hudCanvas.addEventListener('pointermove', (e) => {
+    const rect = hudCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const hit = terrain.pickWorld(sx, sy);
+    const ll = worldToLatLon(hit.wx, hit.wy);
+    $('#cursor-latlon').textContent = `${ll.lat.toFixed(4)}° N, ${ll.lon.toFixed(4)}° E`;
 
-  $('#zoom-in-btn').addEventListener('click', () => { zoom = Math.min(2.2, zoom * 1.18); resizeMapCanvas(); });
-  $('#zoom-out-btn').addEventListener('click', () => { zoom = Math.max(0.75, zoom / 1.18); resizeMapCanvas(); });
-  $('#zoom-reset-btn').addEventListener('click', () => { zoom = 1; resizeMapCanvas(); });
-
-  mapCanvas.addEventListener('mousemove', (e) => {
-    const rect = mapCanvas.getBoundingClientRect();
-    const { wx, wy } = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    const ll = worldToLatLon(wx, wy);
-    $('#map-coords-readout').firstElementChild.textContent = `${ll.lat.toFixed(4)}° N, ${ll.lon.toFixed(4)}° E`;
+    if (dragStart) {
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx, dy) > 5) dragged = true;
+      if (dragged) {
+        terrain.cameraYaw = dragStart.yaw - dx * 0.006;
+        terrain.cameraPitch = Math.max(0.32, Math.min(1.5, dragStart.pitch + dy * 0.006));
+      }
+    }
   });
+  window.addEventListener('pointerup', (e) => {
+    if (!dragStart) return;
+    const wasDrag = dragged;
+    dragStart = null;
+    if (wasDrag) return;
+    if (e.target !== hudCanvas) return;
 
-  mapCanvas.addEventListener('click', (e) => {
-    const rect = mapCanvas.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
-    const { wx, wy } = screenToWorld(sx, sy);
+    const rect = hudCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
 
-    const clampedX = Math.max(GEOFENCE.x, Math.min(GEOFENCE.x + GEOFENCE.w, wx));
-    const clampedY = Math.max(GEOFENCE.y, Math.min(GEOFENCE.y + GEOFENCE.h, wy));
-
-    // Select drone if clicked directly near it
+    // Allow selecting any drone read-only
     const clickedDrone = drones.find((d) => {
-      const air = worldToScreen(d.x, d.y, d.alt);
-      return Math.hypot(sx - air.sx, sy - air.sy) < 22;
+      const p = terrain.project(d.x, d.y, d.alt);
+      return p.visible && Math.hypot(sx - p.sx, sy - p.sy) < 22;
     });
     if (clickedDrone && activeTool === 'goto') {
-      selectedDroneId = clickedDrone.id;
-      syncUI();
-      return;
+      selectedDroneId = clickedDrone.id; syncUI(); return;
     }
+
+    // Mutating map actions strictly require Auth
+    if (!requireAuth('op')) return;
+
+    const hit = terrain.pickWorld(sx, sy);
+    const cx = Math.max(GEOFENCE.x, Math.min(GEOFENCE.x + GEOFENCE.w, hit.wx));
+    const cy = Math.max(GEOFENCE.y, Math.min(GEOFENCE.y + GEOFENCE.h, hit.wy));
 
     if (activeTool === 'hazard') {
       nextHazardSeq += 1;
-      const hz = {
-        id: `HZ-${nextHazardSeq}`,
-        type: 'Smoke / Fire Signal',
-        x: clampedX,
-        y: clampedY,
-        radius: 78,
-        intensity: 0.92,
-        status: 'PENDING',
-        detected: false,
-        detectedBy: 'Unscanned'
-      };
-      hazards.push(hz);
-      addLog('SIM', `Test hazard ${hz.id} placed — waiting for autonomous drone scan.`, 'warn');
-      showToast(`Test hazard ${hz.id} placed — fly a drone near it!`);
+      hazards.push({ id: `HZ-${nextHazardSeq}`, type: 'Smoke / Fire Signal', x: cx, y: cy, radius: 78, intensity: 0.92, status: 'PENDING', detected: false, detectedBy: 'Unscanned', aiAssigned: false });
+      addLog('SIM', `${operator.id} placed test hazard HZ-${nextHazardSeq}.`, 'warn');
+      showToast(`Test hazard HZ-${nextHazardSeq} spawned`);
       return;
     }
-
     const d = getSelectedDrone();
     if (activeTool === 'waypoint') {
-      d.waypoints.push({ x: clampedX, y: clampedY, alt: Math.max(85, Math.round(d.alt || 95)) });
-      addLog('WAYPOINT', `Added WP-${d.waypoints.length} to ${d.id}.`);
+      d.waypoints.push({ x: cx, y: cy, alt: Math.max(85, Math.round(d.alt || 95)) });
+      addLog('WP', `${operator.id} added WP-${d.waypoints.length} to ${d.id}.`);
       renderWaypoints();
       return;
     }
-
-    // Default: Go-To target point
-    d.waypoints = [{ x: clampedX, y: clampedY, alt: Math.max(85, Math.round(d.alt || 95)) }];
-    d.wpIndex = 0;
-    d.mode = 'AUTO';
-    d.orbitCenter = null;
-    addLog('GOTO', `${d.id} commanded to Go-To target coordinates.`);
+    d.waypoints = [{ x: cx, y: cy, alt: Math.max(85, Math.round(d.alt || 95)) }];
+    d.wpIndex = 0; d.mode = 'AUTO'; d.orbitCenter = null;
+    addLog('GOTO', `${operator.id} sent ${d.id} to coordinates.`);
     syncUI();
   });
 
+  hudCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    terrain.cameraDist = Math.max(5.5, Math.min(20, terrain.cameraDist + e.deltaY * 0.008));
+  }, { passive: false });
+
   // --------------------------------------------------------------------------
-  // Keyboard & Dual Virtual Joysticks (Manual Flight)
+  // Manual Flight Keyboard & Dual Virtual Joysticks
   // --------------------------------------------------------------------------
   window.addEventListener('keydown', (e) => {
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
     const d = getSelectedDrone();
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && d.mode === 'MANUAL') {
-      e.preventDefault();
-    }
-    if (e.code === 'Space' && d.mode === 'MANUAL') {
-      d.vx = 0;
-      d.vy = 0;
-      showToast(`${d.id}: Hover hold`);
-      return;
-    }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && d.mode === 'MANUAL' && isAuth()) e.preventDefault();
+    if (e.code === 'Space' && d.mode === 'MANUAL' && isAuth()) { d.vx = 0; d.vy = 0; showToast(`${d.id}: Hover hold`); return; }
     keys.add(e.code);
   });
-
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
   function bindJoystick(padId, knobId, targetObj) {
-    const pad = $(padId);
-    const knob = $(knobId);
-    let dragging = false;
-
-    function updateStick(clientX, clientY) {
+    const pad = $(padId), knob = $(knobId); let dragging = false;
+    function move(cx, cy) {
       const rect = pad.getBoundingClientRect();
       const maxR = rect.width * 0.34;
-      let dx = clientX - (rect.left + rect.width / 2);
-      let dy = clientY - (rect.top + rect.height / 2);
+      let dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);
       const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
-      targetObj.x = dx / maxR;
-      targetObj.y = dy / maxR;
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      targetObj.x = dx / maxR; targetObj.y = dy / maxR;
       knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     }
-
-    function release() {
-      dragging = false;
-      targetObj.x = 0;
-      targetObj.y = 0;
-      knob.style.transform = 'translate(-50%, -50%)';
-    }
-
-    pad.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      pad.setPointerCapture(e.pointerId);
-      updateStick(e.clientX, e.clientY);
-    });
-    pad.addEventListener('pointermove', (e) => {
-      if (dragging) updateStick(e.clientX, e.clientY);
-    });
-    pad.addEventListener('pointerup', release);
-    pad.addEventListener('pointercancel', release);
+    function stop() { dragging = false; targetObj.x = 0; targetObj.y = 0; knob.style.transform = 'translate(-50%, -50%)'; }
+    pad.addEventListener('pointerdown', (e) => { dragging = true; pad.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); });
+    pad.addEventListener('pointermove', (e) => { if (dragging) move(e.clientX, e.clientY); });
+    pad.addEventListener('pointerup', stop); pad.addEventListener('pointercancel', stop);
   }
-
   bindJoystick('#joy-left', '#joy-left-knob', leftStick);
   bindJoystick('#joy-right', '#joy-right-knob', rightStick);
 
-  $('#speed-limit-slider').addEventListener('input', (e) => {
-    manualSpeedLimit = Number(e.target.value);
-    $('#speed-limit-val').textContent = `${manualSpeedLimit} m/s`;
-  });
+  $('#speed-limit-slider').addEventListener('input', (e) => { manualSpeedLimit = Number(e.target.value); $('#speed-limit-val').textContent = `${manualSpeedLimit} m/s`; });
+  $('#gimbal-pitch-slider').addEventListener('input', (e) => { gimbalPitch = Number(e.target.value); $('#gimbal-pitch-val').textContent = `${gimbalPitch}°`; });
+  $$('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
+    const d = getSelectedDrone();
+    if (b.dataset.nudge === 'alt-up') d.alt = Math.min(180, d.alt + 10);
+    if (b.dataset.nudge === 'alt-down') d.alt = Math.max(10, d.alt - 10);
+    if (b.dataset.nudge === 'hover') { d.vx = 0; d.vy = 0; }
+    syncTelemetryDOM();
+  }));
 
-  $('#gimbal-pitch-slider').addEventListener('input', (e) => {
-    gimbalPitch = Number(e.target.value);
-    $('#gimbal-pitch-val').textContent = `${gimbalPitch}°`;
-  });
-
-  $$('[data-nudge]').forEach((b) => {
-    b.addEventListener('click', () => {
-      const d = getSelectedDrone();
-      if (b.dataset.nudge === 'alt-up') d.alt = Math.min(180, d.alt + 10);
-      if (b.dataset.nudge === 'alt-down') d.alt = Math.max(10, d.alt - 10);
-      if (b.dataset.nudge === 'hover') { d.vx = 0; d.vy = 0; }
-      syncTelemetryDOM();
-    });
-  });
-
-  // Camera toggle
-  $$('[data-cam]').forEach((b) => {
-    b.addEventListener('click', () => {
-      camMode = b.dataset.cam;
-      $$('[data-cam]').forEach((c) => c.classList.toggle('is-active', c === b));
-      $('#cam-status-tag').textContent = `SYNTHETIC FEED · ${camMode.toUpperCase()}`;
-    });
-  });
-
-  // Drawer tabs
+  // --------------------------------------------------------------------------
+  // Drawer Tabs, Audit Export & Hardware Link
+  // --------------------------------------------------------------------------
   function openDrawerTab(tabId) {
     $$('.drawer-tab').forEach((t) => {
       const active = t.id === tabId;
       t.classList.toggle('is-active', active);
       t.setAttribute('aria-selected', String(active));
-      const panel = $(`#${t.getAttribute('aria-controls')}`);
-      panel.hidden = !active;
-      panel.classList.toggle('is-active', active);
+      const p = $(`#${t.getAttribute('aria-controls')}`);
+      p.hidden = !active; p.classList.toggle('is-active', active);
     });
   }
-
   $$('.drawer-tab').forEach((t) => t.addEventListener('click', () => openDrawerTab(t.id)));
-  $('#open-link-tab-btn').addEventListener('click', () => openDrawerTab('dtab-link'));
+  $('#open-link-btn').addEventListener('click', () => openDrawerTab('dtab-admin'));
 
-  // Export Audit JSON
   $('#export-log-btn').addEventListener('click', () => {
-    const payload = {
-      app: 'SKYHELP Ground Control Station (Simulation)',
-      sector: sectorKey,
-      exportedAt: new Date().toISOString(),
-      operator,
-      drones: drones.map((d) => ({ id: d.id, mode: d.mode, alt: Math.round(d.alt), battery: Math.round(d.battery), ...worldToLatLon(d.x, d.y) })),
-      hazards,
-      logs
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `skyhelp-gcs-log-${sectorKey}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const payload = { app: 'SKYHELP AI · 3D GCS', sector: sectorKey, resolution: terrain.getResolutionLabel(), operator, drones, hazards, logs };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = `skyhelp-audit-${sectorKey}.json`; a.click(); URL.revokeObjectURL(url);
   });
 
-  // Hardware Link WebSocket Adapter Hook
   $('#hw-connect-btn').addEventListener('click', () => {
     const url = $('#hw-ws-url').value.trim();
-    const statusEl = $('#hw-status-msg');
     if (wsClient) { wsClient.close(); wsClient = null; }
-    statusEl.textContent = `Connecting to ${url} ...`;
+    $('#hw-status-msg').textContent = `Connecting to ${url} ...`;
     try {
       wsClient = new WebSocket(url);
-      wsClient.onopen = () => {
-        linkMode = 'WS';
-        $('#conn-status-text').textContent = 'LIVE HARDWARE LINK';
-        statusEl.textContent = `Connected to ${url}. Streaming live telemetry/commands.`;
-        addLog('LINK', `Hardware WebSocket bridge connected: ${url}`);
-      };
-      wsClient.onerror = () => {
-        linkMode = 'SIM';
-        $('#conn-status-text').textContent = 'SIMULATION ENGINE';
-        statusEl.textContent = 'No live bridge reachable at that URL — staying safely on SimulationAdapter.';
-        addLog('LINK', `Bridge unreachable (${url}); using SimulationAdapter.`, 'warn');
-      };
+      wsClient.onopen = () => { linkMode = 'WS'; $('#conn-status-text').textContent = 'LIVE WS'; $('#hw-status-msg').textContent = `Connected to ${url}.`; addLog('LINK', `Hardware gateway connected: ${url}`); };
+      wsClient.onerror = () => { linkMode = 'SIM'; $('#conn-status-text').textContent = 'SIM'; $('#hw-status-msg').textContent = 'Unreachable — remaining on SimulationAdapter.'; };
     } catch {
-      linkMode = 'SIM';
-      statusEl.textContent = 'Invalid WebSocket URL. Staying on SimulationAdapter.';
+      linkMode = 'SIM'; $('#hw-status-msg').textContent = 'Invalid WebSocket URL.';
     }
   });
-
   $('#hw-sim-btn').addEventListener('click', () => {
     if (wsClient) { wsClient.close(); wsClient = null; }
-    linkMode = 'SIM';
-    $('#conn-status-text').textContent = 'SIMULATION ENGINE';
-    $('#hw-status-msg').textContent = 'Status: Simulator active (no physical drone connected).';
-    addLog('LINK', 'Switched back to built-in SimulationAdapter.');
+    linkMode = 'SIM'; $('#conn-status-text').textContent = 'SIM';
+    $('#hw-status-msg').textContent = 'Status: Simulator active (no real hardware linked).';
   });
 
   // --------------------------------------------------------------------------
-  // Main Loop
+  // Render Loop
   // --------------------------------------------------------------------------
   let lastTs = performance.now();
-  let domSyncAcc = 0;
+  let domAcc = 0;
 
   function frame(ts) {
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
 
     stepPhysics(dt);
-    renderMap();
+    terrain.render(clockTick);
+    renderHudOverlay();
     renderCamera();
 
-    domSyncAcc += dt;
-    if (domSyncAcc >= 0.2) {
-      domSyncAcc = 0;
+    domAcc += dt;
+    if (domAcc >= 0.22) {
+      domAcc = 0;
       syncTelemetryDOM();
       renderFleetList();
       renderWaypoints();
@@ -1608,8 +1579,10 @@
     requestAnimationFrame(frame);
   }
 
-  window.addEventListener('resize', resizeMapCanvas);
+  window.addEventListener('resize', resizeViewports);
+  seedUsers();
   initSector('patna');
-  resizeMapCanvas();
+  resizeViewports();
+  appendAiMessage('bot', 'SKYHELP AI Commander ready. I orchestrate patrol coverage, assign thermal units to hazards, and respond in English or Hinglish. Sign in to unlock drone control.');
   requestAnimationFrame(frame);
 })();

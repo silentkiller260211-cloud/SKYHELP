@@ -1,43 +1,45 @@
-# SKYHELP — Ground Control Station (GCS)
+# SKYHELP — AI · 3D Drone Control Station
 
-A real-time web Ground Control Station built to operate autonomous drones automatically and switch any unit to authorised **Manual Control Mode** with live flight telemetry, synthetic RGB/thermal vision, safety interlocks, and a WebSocket hardware-bridge hook.
+A real-time web Ground Control Station featuring a **zero-dependency WebGL 3D holographic terrain engine** (styled directly after the SKYHELP pitch slides), **strict SHA-256 passcode authentication**, **autonomous + manual drone flight**, and **SKYHELP AI Commander** fleet orchestration in English and Hinglish.
 
-> **Important Note (Simulation vs Real Drones):** Right now, this web app runs on its built-in **SimulationAdapter** in the browser with no physical drone attached. To control real physical hardware (e.g., Pixhawk / ArduPilot / PX4 via MAVLink or MQTT), connect a local WebSocket telemetry gateway under the **Hardware Link** tab. Real drone flights in India require DGCA / Drone Rules 2021 compliance, Digital Sky registration, airspace permissions, and qualified Remote Pilot Certificate holders.
+> **Transparency Note:**
+> - **Flight Simulation vs Real Drones:** This browser app runs on its built-in `SimulationAdapter` (no physical drone connected). To connect real hardware (Pixhawk / ArduPilot / PX4 via MAVLink or MQTT), configure your WebSocket gateway under **Admin/Link**. Real flights in India require DGCA / Drone Rules 2021 compliance, Digital Sky registration, airspace permissions, and certified Remote Pilot Certificate holders.
+> - **Client-Side Auth:** Passcodes are hashed with Web Crypto `SHA-256` inside the browser for demonstration. For production multi-user security, replace the demo directory with server-side authentication (e.g. Firebase Auth / OAuth + JWT).
+> - **Resolution Scaling:** `HD`, `2K`, `4K`, and `8K` profiles render anti-aliased GLSL topographic contours supersampled cleanly up to your GPU's `MAX_RENDERBUFFER_SIZE` (and the `Save PNG` button exports a clamped high-resolution snapshot). Actual live display sharpness also depends on your screen's physical resolution.
+> - **Local AI Engine:** **SKYHELP AI Commander** runs a deterministic local NLP + autonomous fleet heuristic orchestrator offline (no API key required; ready to swap in an LLM / computer-vision backend).
 
-## Key Capabilities
+## Demo Credentials
 
-- **Autonomous Mode (`AUTO`)**
-  - Multi-drone fleet (`DRONE-1` Mapping & RGB, `DRONE-2` Thermal & Fire, `DRONE-3` Env. Relay) automatically patrols sector waypoints across **Patna**, **Gaya**, and **Muzaffarpur**.
-  - Distance-driven sensor fusion updates `TEMP`, `SMOKE`, `GAS`, `FLAME`, and `WATER` readings continuously as drones fly near active hazards.
-  - Autonomous hazard detection flags new anomalies (`+ Test Hazard` tool lets you test detection live) and routes alerts for human review (`Inspect`, `Verify`, `Dismiss`).
-  - Built-in safety interlocks: **Auto-RTH below 20% battery**, **Geofence boundary clamp**, and **Human review for hazard alerts**.
-- **Manual Control Mode (`MANUAL`)**
-  - Protected by the **Operator Verification** access gate (`Viewer` is read-only and blocked; `Authorised Operator` / `Admin` unlock single-operator control).
-  - Dual touch/mouse virtual joysticks (**ALT/YAW** & **PITCH/ROLL**), **WASD / Arrow keys**, `Q/E` yaw, `R/F` altitude, `Space` hover hold, max speed limit slider, gimbal pitch slider, and quick altitude/hold buttons.
-  - One-click `Takeoff`, `Hover Hold`, `Land`, `RTH`, `Resume Patrol`, and `E-STOP ALL`.
-- **Interactive 2D Map / 3D Tilt Canvas & Live Synthetic Camera Feed**
-  - Real-time `<canvas>` tactical map with `2D Map` / `3D Tilt` projection, zoom controls, click-to-fly **Go-To**, **+ Waypoint** mission builder, **+ Test Hazard** spawner, flight trails, scan footprints, and altitude drop lines.
-  - Real-time `<canvas>` live drone camera view (**RGB** & **THERMAL** false-color infrared modes) dynamically rendered from the selected drone's position, altitude, heading, and gimbal pitch.
-- **Audit Logging & Hardware Adapter**
-  - Every command, mode switch, blocked `Viewer` request, hazard detection, and E-Stop is recorded in the **Log** tab and exportable as JSON.
-  - The **Hardware Link** tab provides a clean WebSocket adapter configuration (`ws://localhost:8080/skyhelp-telemetry`) and JSON command protocol schema for plugging in a real MAVLink/MQTT gateway later.
+- **Authorised Operator:** `OP-BR-042` / `skyhelp-op`
+- **Admin (adds/revokes operators):** `ADMIN-01` / `skyhelp-admin`
+
+*(Unauthenticated visitors stay in strictly read-only Viewer mode.)*
+
+## What's Included
+
+- **WebGL 3D Holographic Terrain (`terrain3d.js`)**
+  - **Cyan Twin** theme (Slide 2): luminous cyan/cobalt/emerald wireframe topographic contour mesh with animated radar sweep.
+  - **Bihar Relief** theme (Slide 5): glowing emerald-green extruded 3D relief slab bisected by a bright electric-cyan river with regional hub arcs.
+  - Drag to orbit, scroll to zoom, toggle **3D Orbit / Top-Down**, switch **Patna / Gaya / Muzaffarpur**, pick **HD / 2K / 4K / 8K**, and export high-resolution PNG snapshots.
+- **Strict Authentication & RBAC**
+  - Every mutating action (`AUTO` / `MANUAL` / `RTH`, `Takeoff`, `Hover Hold`, `Land`, `Resume Patrol`, `Recharge`, waypoints, `Go-To`, `+ Test Hazard`, `Inspect`, `Verify`, `Dismiss`, `Pause`, `E-STOP`, and AI dispatch commands) requires valid authentication.
+  - 3 failed logins trigger a 15-second cooldown; sessions auto-lock after 10 minutes of inactivity.
+  - **Admin** users unlock the **Access Manager** to add or revoke operator accounts in session.
+- **SKYHELP AI Commander**
+  - Continuous **AI Autopilot Orchestrator** automatically dispatches specialized drones (`DRONE-2` Thermal & Fire, `DRONE-3` Env. Relay) to detected hazards and monitors battery reserves.
+  - Understands English & Hinglish commands (`"sabhi drone ka status"`, `"fire ke paas drone bhejo"`, `"drone 1 manual karo"`, `"4k relief"`, `"8k mode"`, `"thermal camera"`, `"safety check"`, `"rth all"`, `"patrol all"`, `"e-stop"`).
+- **Live Synthetic RGB / Thermal Camera & Manual Flight Controls**
+  - Real-time drone-perspective camera canvas + dual virtual joysticks (`ALT/YAW`, `PITCH/ROLL`), `WASD` / Arrow keys, `Q/E` yaw, `R/F` altitude, `Space` hover hold, speed limit & gimbal sliders.
 
 ## Files
 
 ```text
 SKYHELP/
-├── index.html   # Full-viewport 3-pane GCS interface & auth modal
-├── styles.css   # Midnight navy / cyan / emerald / amber GCS styling
-├── script.js    # Flight physics, 2D/3D map, RGB/thermal camera, RBAC & WebSocket adapter
+├── index.html     # Full-viewport 3-pane GCS shell, AI drawer & auth modal
+├── styles.css     # Midnight navy / cyan / emerald / amber dark-aerospace theme
+├── terrain3d.js   # Zero-dependency WebGL 3D holographic terrain & PNG snapshot engine
+├── script.js      # Flight physics, RBAC auth, AI Commander, camera HUD & WebSocket adapter
 └── README.md
 ```
 
-*(The previous static pitch-deck version is preserved in git history at commit `0c73e20`.)*
-
-## Running Locally
-
-Open `index.html` in a modern browser, or serve the folder locally:
-
-```bash
-python3 -m http.server 8000
-```
+*(Earlier versions are preserved in git history: `0c73e20` pitch deck, `8fec04b` initial 2D/3D GCS.)*
