@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYHELP — Real-World 3D Drone Operations &amp; Ground Control Station</title>
+  <meta
+    name="description"
+    content="SKYHELP real-world 3D Ground Control Station powered by MapLibre GL JS 3D globe, DEM terrain elevation, OpenStreetMap 3D buildings, SQLite RBAC authentication, MAVLink WebSocket uplink, live Open-Meteo weather, and QGroundControl mission planning."
+  />
+  <meta name="theme-color" content="#060a14" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none'%3E%3Crect width='28' height='28' rx='6' fill='%23060a14'/%3E%3Ccircle cx='14' cy='14' r='5' stroke='%2319e3ff' stroke-width='1.8'/%3E%3Cpath d='M5 5L10 10M23 5L18 10M5 23L10 18M23 23L18 18' stroke='%23e2e8f0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Operational Header -->
+    <header class="topbar">
+      <div class="topbar-group">
+        <div class="brand">
+          <svg width="20" height="20" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <circle cx="14" cy="14" r="5" stroke="#19e3ff" stroke-width="1.8" />
+            <circle cx="14" cy="14" r="1.8" fill="#10b981" />
+            <path d="M5 5L10 10M23 5L18 10M5 23L10 18M23 23L18 18" stroke="#e2e8f0" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span class="brand-name">SKY<span>HELP</span></span>
+          <span class="brand-tag mono">GCS</span>
+        </div>
+
+        <div class="uplink-pill mono" id="uplink-pill">
+          <span class="dot" id="uplink-dot"></span>
+          <span id="uplink-text">0 AIRCRAFT ONLINE</span>
+        </div>
+      </div>
+
+      <!-- Real-World Search (Nominatim Geocoder) -->
+      <form class="search-form" id="search-form" role="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="text" id="search-input" placeholder="Search city, place, or lat, lon" autocomplete="off" />
+        <div class="search-results" id="search-results" hidden></div>
+      </form>
+
+      <div class="topbar-group topbar-right">
+        <div class="weather-mini mono" id="weather-mini" title="Live Open-Meteo atmospheric data at map center">
+          <span id="wx-mini-text">WX LOADING</span>
+        </div>
+
+        <button type="button" class="btn btn-outline btn-sm" id="gps-share-btn" title="Stream real device GPS to 3D map (authenticated)">
+          Share GPS
+        </button>
+
+        <button type="button" class="btn btn-auth btn-sm" id="auth-open-btn">
+          Sign In
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="logout-btn" hidden>
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Operations Grid -->
+    <main class="workspace">
+      <!-- Left Rail: Aircraft, Mission Builder, Weather & Flight Controls -->
+      <aside class="rail rail-left" aria-label="Aircraft and mission planning">
+        <nav class="rail-tabs" role="tablist">
+          <button type="button" class="rail-tab is-active" role="tab" aria-selected="true" data-ltab="pane-fleet" id="ltab-fleet">Fleet</button>
+          <button type="button" class="rail-tab" role="tab" aria-selected="false" data-ltab="pane-mission" id="ltab-mission">Mission</button>
+          <button type="button" class="rail-tab" role="tab" aria-selected="false" data-ltab="pane-weather" id="ltab-weather">Weather</button>
+        </nav>
+
+        <!-- Fleet & Real Hardware Commands -->
+        <div class="rail-pane is-active" id="pane-fleet" role="tabpanel">
+          <div class="pane-head">
+            <h2>Live Aircraft</h2>
+            <span class="mono muted" id="fleet-count">0 online</span>
+          </div>
+          <div id="aircraft-list" class="stack-sm"></div>
+
+          <div class="divider"></div>
+
+          <div class="pane-head">
+            <h2>Command Console</h2>
+            <span class="mono muted" id="selected-ac-label">None selected</span>
+          </div>
+          <div class="cmd-grid">
+            <button type="button" class="btn btn-outline btn-xs" id="cmd-lock">Acquire Lock</button>
+            <button type="button" class="btn btn-outline btn-xs" id="cmd-unlock">Release Lock</button>
+            <button type="button" class="btn btn-outline btn-xs" data-cmd="ARM">ARM</button>
+            <button type="button" class="btn btn-outline btn-xs" data-cmd="TAKEOFF">TAKEOFF</button>
+            <button type="button" class="btn btn-outline btn-xs" data-cmd="HOLD">HOLD</button>
+            <button type="button" class="btn btn-outline btn-xs" data-cmd="RTL">RTL</button>
+            <button type="button" class="btn btn-outline btn-xs" data-cmd="LAND">LAND</button>
+            <button type="button" class="btn btn-danger btn-xs" data-cmd="ESTOP">E-STOP</button>
+          </div>
+          <p class="helper-text">
+            Commands forward only to authenticated real aircraft links via <code>/ws/telemetry</code> and are permanently audit-logged.
+          </p>
+        </div>
+
+        <!-- Real Mission Planner (QGC / .plan / GeoJSON) -->
+        <div class="rail-pane" id="pane-mission" role="tabpanel" hidden>
+          <div class="pane-head">
+            <h2>Flight Plan Builder</h2>
+            <button type="button" class="text-btn" id="mission-tool-toggle">Click Map: Off</button>
+          </div>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Mission Name</span>
+              <input type="text" id="mission-name" placeholder="Patna River Survey" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Alt (m AGL)</span>
+                <input type="number" id="mission-alt" value="60" min="5" max="400" />
+              </label>
+              <label class="field">
+                <span>Speed (m/s)</span>
+                <input type="number" id="mission-speed" value="10" min="2" max="25" />
+              </label>
+            </div>
+          </div>
+
+          <div class="metrics-strip mono">
+            <div><span id="m-wp-count">0</span><small>WPs</small></div>
+            <div><span id="m-dist-km">0.00 km</span><small>DIST</small></div>
+            <div><span id="m-eta-min">0.0 min</span><small>EST</small></div>
+          </div>
+
+          <ul class="wp-list mono" id="draft-wp-list"></ul>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-xs" id="mission-save-btn">Save Mission</button>
+            <button type="button" class="btn btn-outline btn-xs" id="mission-clear-btn">Clear Draft</button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="pane-head">
+            <h2>Saved Missions</h2>
+            <span class="mono muted" id="saved-missions-count">0</span>
+          </div>
+          <div id="saved-missions-list" class="stack-sm"></div>
+        </div>
+
+        <!-- Real Open-Meteo Aviation Weather -->
+        <div class="rail-pane" id="pane-weather" role="tabpanel" hidden>
+          <div class="pane-head">
+            <h2>Atmospheric Conditions</h2>
+            <button type="button" class="text-btn" id="wx-refresh-btn">Refresh</button>
+          </div>
+          <div class="wx-status-card" id="wx-status-card">
+            <span class="wx-badge" id="wx-rating">PENDING</span>
+            <p id="wx-summary">Fetching live Open-Meteo data at map center...</p>
+          </div>
+          <div class="wx-grid mono" id="wx-grid"></div>
+          <p class="helper-text">
+            Source: Open-Meteo live forecast API at current 3D map coordinates. Always verify local DGCA Digital Sky airspace clearance before launch.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center: Real MapLibre GL JS 3D World Globe & Terrain -->
+      <section class="map-wrap" aria-label="Real-world 3D globe and terrain map">
+        <div id="map" class="map-canvas"></div>
+
+        <!-- Top-Left Basemap & View Controls -->
+        <div class="map-toolbar">
+          <div class="seg" role="group" aria-label="Basemap layer">
+            <button type="button" class="seg-btn is-active" data-style="satellite" id="style-sat">Satellite 3D</button>
+            <button type="button" class="seg-btn" data-style="dark" id="style-dark">Dark Tactical</button>
+            <button type="button" class="seg-btn" data-style="buildings" id="style-bld">3D Buildings</button>
+          </div>
+
+          <div class="seg" role="group" aria-label="Map projection">
+            <button type="button" class="seg-btn is-active" id="proj-globe">Globe</button>
+            <button type="button" class="seg-btn" id="proj-mercator">Flat</button>
+          </div>
+
+          <div class="seg" role="group" aria-label="Terrain elevation exaggeration">
+            <button type="button" class="seg-btn" data-exag="0" id="exag-0">Terrain Off</button>
+            <button type="button" class="seg-btn is-active" data-exag="1.5" id="exag-15">1.5x DEM</button>
+            <button type="button" class="seg-btn" data-exag="2.5" id="exag-25">2.5x DEM</button>
+          </div>
+
+          <div class="seg" role="group" aria-label="Quick real-world locations">
+            <button type="button" class="seg-btn" data-fly="world">World</button>
+            <button type="button" class="seg-btn" data-fly="india">India</button>
+            <button type="button" class="seg-btn" data-fly="patna">Patna</button>
+            <button type="button" class="seg-btn" data-fly="gaya">Gaya</button>
+            <button type="button" class="seg-btn" data-fly="himalayas">Himalayas</button>
+          </div>
+        </div>
+
+        <!-- Bottom-Left Real Coordinate & Map Tool Readout -->
+        <div class="map-telemetry mono" id="map-telemetry">
+          <span id="cursor-coords">25.59410° N, 85.13760° E</span>
+          <span class="sep">|</span>
+          <span id="cam-readout">Z 11.5 · PITCH 58° · HDG 0°</span>
+          <span class="sep">|</span>
+          <span id="map-mode-banner">MODE: INSPECT</span>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <!-- Right Inspector: Incidents, Ops AI, Audit Log & Admin Console -->
+      <aside class="rail rail-right" aria-label="Incidents, AI copilot, audit log, and admin">
+        <nav class="rail-tabs" role="tablist">
+          <button type="button" class="rail-tab is-active" role="tab" aria-selected="true" data-rtab="rpane-incidents" id="rtab-incidents">Incidents</button>
+          <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-ai" id="rtab-ai">Ops AI</button>
+          <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-audit" id="rtab-audit">Audit</button>
+          <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-admin" id="rtab-admin">Admin</button>
+        </nav>
+
+        <!-- Field Incidents (SQLite) -->
+        <div class="rail-pane is-active" id="rpane-incidents" role="tabpanel">
+          <div class="pane-head">
+            <h2>Field Incidents</h2>
+            <button type="button" class="text-btn" id="incident-tool-toggle">Pick on Map</button>
+          </div>
+
+          <form class="field-grid" id="incident-form">
+            <input type="text" id="inc-title" placeholder="Incident title (e.g. Riverbank smoke report)" required />
+            <div class="field-row">
+              <select id="inc-category">
+                <option value="fire">Fire</option>
+                <option value="smoke">Smoke</option>
+                <option value="flood">Flood</option>
+                <option value="medical">Medical</option>
+                <option value="survey">Survey</option>
+                <option value="security">Security</option>
+              </select>
+              <select id="inc-severity">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <input type="number" step="any" id="inc-lat" placeholder="Latitude" required />
+              <input type="number" step="any" id="inc-lon" placeholder="Longitude" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-xs">Log Incident</button>
+          </form>
+
+          <div class="divider"></div>
+          <div id="incidents-list" class="stack-sm"></div>
+        </div>
+
+        <!-- Real AI Operations Copilot -->
+        <div class="rail-pane" id="rpane-ai" role="tabpanel" hidden>
+          <div class="pane-head">
+            <h2>Operations Copilot</h2>
+            <span class="mono muted" id="ai-provider-label">local-ops</span>
+          </div>
+          <div class="quick-chips">
+            <button type="button" class="chip" data-ai-q="weather go/no-go check">Weather Check</button>
+            <button type="button" class="chip" data-ai-q="open incidents summary">Incidents</button>
+            <button type="button" class="chip" data-ai-q="mission distances">Missions</button>
+            <button type="button" class="chip" data-ai-q="dgca compliance checklist">DGCA Rules</button>
+          </div>
+          <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
+          <form class="ai-form" id="ai-form">
+            <input type="text" id="ai-input" placeholder="Ask about weather, missions, incidents..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-xs">Send</button>
+          </form>
+        </div>
+
+        <!-- Persistent SQLite Audit Logs -->
+        <div class="rail-pane" id="rpane-audit" role="tabpanel" hidden>
+          <div class="pane-head">
+            <h2>Immutable Audit Log</h2>
+            <button type="button" class="text-btn" id="audit-refresh-btn">Refresh</button>
+          </div>
+          <div id="audit-list" class="audit-list mono"></div>
+        </div>
+
+        <!-- Real Admin Console: Users & Hardware Device Tokens -->
+        <div class="rail-pane" id="rpane-admin" role="tabpanel" hidden>
+          <div class="pane-head">
+            <h2>Users &amp; Roles</h2>
+            <span class="mono muted" id="admin-status-tag">ADMIN ONLY</span>
+          </div>
+          <form id="admin-user-form" class="field-grid" hidden>
+            <input type="text" id="au-name" placeholder="Full Name" required />
+            <input type="email" id="au-email" placeholder="operator@domain.com" required />
+            <div class="field-row">
+              <input type="password" id="au-pass" placeholder="Min 8 chars" minlength="8" required />
+              <select id="au-role">
+                <option value="operator">Operator</option>
+                <option value="viewer">Viewer</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-xs">Create User</button>
+          </form>
+          <div id="admin-users-list" class="stack-sm"></div>
+
+          <div class="divider"></div>
+          <div class="pane-head">
+            <h2>Hardware Bridge Tokens</h2>
+          </div>
+          <form id="admin-token-form" class="field-grid" hidden>
+            <div class="field-row">
+              <input type="text" id="dt-ac-id" placeholder="DRONE-1" required />
+              <input type="text" id="dt-label" placeholder="Pixhawk Hex" required />
+            </div>
+            <button type="submit" class="btn btn-outline btn-xs">Issue Device Token</button>
+          </form>
+          <div class="secret-reveal mono" id="token-reveal" hidden></div>
+          <div id="admin-tokens-list" class="stack-sm"></div>
+
+          <p class="helper-text">
+            Connect real Pixhawk / ArduPilot / PX4 drones using <code>bridge/mavlink_bridge.py</code> with an issued <code>sk_drone_...</code> token.
+          </p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Server-Backed Authentication / One-Time Admin Setup Modal -->
+  <div class="modal-backdrop" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="mono modal-kicker" id="auth-kicker">AUTHENTICATION</p>
+          <h3 id="auth-title">Sign In to SKYHELP GCS</h3>
+        </div>
+        <button type="button" class="modal-close" id="auth-close" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc" id="auth-desc">
+        Enter your authorised account credentials. Every command and mission edit is verified server-side.
+      </p>
+      <form id="auth-form" class="field-grid">
+        <label class="field" id="auth-name-wrap" hidden>
+          <span>Full Name</span>
+          <input type="text" id="auth-name" autocomplete="name" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="auth-email" required autocomplete="email" />
+        </label>
+        <label class="field">
+          <span id="auth-pass-label">Password</span>
+          <input type="password" id="auth-password" required autocomplete="current-password" />
+        </label>
+        <p class="form-error" id="auth-error" role="alert" hidden></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline" id="auth-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="auth-submit">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

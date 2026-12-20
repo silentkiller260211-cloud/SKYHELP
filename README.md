@@ -1,52 +1,59 @@
-# SKYHELP — AI · 3D Drone Control Station
+# SKYHELP — Real-World 3D Drone Ground Control Station
 
-A real-time web Ground Control Station powered by your **exact presentation PDF 3D artwork** inside a **WebGL 3D holographic viewport**, **strict SHA-256 passcode authentication**, **autonomous + manual drone flight**, and **SKYHELP AI Commander** fleet orchestration in English and Hinglish.
+A full-stack, real-world **3D World Globe Ground Control Station** built with **MapLibre GL JS v6**, **real DEM 3D elevation**, **satellite imagery**, **3D extruded buildings**, a **Node.js 22 + SQLite backend**, **server-side RBAC authentication**, a **WebSocket MAVLink telemetry/command gateway**, **QGroundControl mission planning**, **live atmospheric weather**, and a **real AI Operations Copilot**.
 
-> **Transparency Note:**
-> - **Flight Simulation vs Real Drones:** This browser app runs on its built-in `SimulationAdapter` (no physical drone connected). To connect real hardware (Pixhawk / ArduPilot / PX4 via MAVLink or MQTT), configure your WebSocket gateway under **Admin/Link**. Real flights in India require DGCA / Drone Rules 2021 compliance, Digital Sky registration, airspace permissions, and certified Remote Pilot Certificate holders.
-> - **Client-Side Auth:** Passcodes are hashed with Web Crypto `SHA-256` inside the browser for demonstration. For production multi-user security, replace the demo directory with server-side authentication (e.g. Firebase Auth / OAuth + JWT).
-> - **Resolution Scaling:** `HD`, `2K`, `4K`, and `8K` profiles apply GLSL unsharp-mask clarity sharpening and supersampled WebGL rendering clamped safely to your GPU's `MAX_RENDERBUFFER_SIZE` (`Save PNG` exports a high-res snapshot). Actual sharpness on screen also depends on your display resolution and source texture dimensions (`1176×661` and `1680×944` extracted directly from the PDF).
-> - **Local AI Engine:** **SKYHELP AI Commander** runs a deterministic local NLP + autonomous fleet heuristic orchestrator offline (no API key required; ready to swap in an LLM / computer-vision backend).
+No simulated drones or static picture maps are shown by default — when no physical aircraft is connected, SKYHELP honestly reports `0 AIRCRAFT ONLINE` and awaits a real telemetry uplink or live browser GPS stream.
 
-## Demo Credentials
+## Architecture
 
-- **Authorised Operator:** `OP-BR-042` / `skyhelp-op`
-- **Admin (adds/revokes operators):** `ADMIN-01` / `skyhelp-admin`
+- **Real 3D World Globe & Terrain (`public/app.js`, bundled `public/vendor/maplibre-gl.*`)**
+  - **Satellite 3D:** Esri World Imagery + AWS Terrarium global 3D DEM terrain (`1.5x` / `2.5x` exaggeration or flat).
+  - **Dark Tactical:** OpenFreeMap Dark vector tiles + real 3D terrain.
+  - **3D Buildings:** OpenFreeMap Liberty vector tiles + extruded OpenStreetMap 3D buildings + real 3D terrain.
+  - **Globe / Flat** projection toggle, `World / India / Patna / Gaya / Himalayas` jumps, and **Nominatim** place/coordinate search (supports pasting `lat, lon`).
+- **Real Server-Side Auth & Admin User System (`server/auth.js`, `server/db.js`)**
+  - Persistent **SQLite** database (`node:sqlite` in `data/skyhelp.db`, gitignored).
+  - **Zero hardcoded passwords.** On first launch, click **Setup Admin** to create your protected Admin account (salted `crypto.scryptSync` + `HttpOnly; SameSite=Lax` sessions + IP login rate-limiting).
+  - **Roles:** `admin` (user CRUD, hardware device tokens, lock overrides), `operator` (missions, incidents, telemetry GPS share, aircraft lock & commands), `viewer` (read-only).
+  - Immutable append-only **`audit_logs`** table recording logins, user/token edits, missions, incidents, locks, commands, and AI queries.
+- **Real Hardware Telemetry & MAVLink Bridge (`server/index.js`, `bridge/mavlink_bridge.py`)**
+  - Authenticated `/ws/telemetry` WebSocket endpoint accepts real telemetry using Admin-issued **`sk_drone_...`** device tokens (SHA-256 hashed in SQLite).
+  - Included Python bridge (`bridge/mavlink_bridge.py`) connects Pixhawk / ArduPilot / PX4 controllers via serial or UDP MAVLink.
+  - Authenticated operators can also click **Share GPS** in the top bar to stream real device coordinates (`navigator.geolocation`) directly onto the 3D globe.
+- **Mission Planner & Field Incidents**
+  - Click real coordinates on the 3D globe to build flight plans with real Haversine distance (km) and estimated time.
+  - Save missions to SQLite and export **QGroundControl / Mission Planner `.waypoints` (`QGC WPL 110`)**, **`.plan`**, or **`.geojson`**.
+  - Log, verify, and resolve persistent field incidents on real GPS coordinates.
+- **Live Weather & AI Operations Copilot (`server/ai.js`)**
+  - Real-time **Open-Meteo** weather proxy (`/api/weather`) computing `VFR NOMINAL / CAUTION / NO-GO` flight status from actual wind gusts and precipitation.
+  - **Ops AI** (`/api/ai/command`) connects to **Gemini** (`GEMINI_API_KEY`) or **OpenAI** (`OPENAI_API_KEY`) via `.env`, with a deterministic real-data server fallback when no key is set.
 
-*(Unauthenticated visitors stay in strictly read-only Viewer mode.)*
+## Quick Start
 
-## What's Included
-
-- **WebGL 3D Holographic Viewport (`terrain3d.js`) — Exact PDF Artwork**
-  - **Cyan Twin** (`assets/map-cyan-twin.jpg`): river valley & cyan/emerald topographic contour 3D render.
-  - **Bihar Relief** (`assets/map-bihar-relief.jpg`): extruded emerald-green Bihar relief map with glowing blue river.
-  - **Agri Mesh** (`assets/map-agri-mesh.jpg`): twilight agricultural fields with solar-powered wireless relay mesh poles.
-  - Interactive 3D perspective drag-to-orbit, scroll zoom, **`3D Orbit` / `Top-Down`**, **`HD` / `2K` / `4K` / `8K`**, GLSL unsharp clarity sharpening, animated radar sweep, shimmering glow, and **`Save PNG`** snapshot export.
-- **Live Synthetic Drone Camera Feed (`RGB` / `THERMAL`)**
-  - Uses your exact aerial flooded village & fire/smoke plume image (`assets/camera-village.jpg`), dynamically panned/zoomed/tilted by the selected drone's position, altitude, and gimbal angle, with false-color thermal infrared hotspot rendering.
-- **Strict Authentication & RBAC**
-  - Every mutating action (`AUTO` / `MANUAL` / `RTH`, `Takeoff`, `Hover Hold`, `Land`, `Resume Patrol`, `Recharge`, waypoints, `Go-To`, `+ Test Hazard`, `Inspect`, `Verify`, `Dismiss`, `Pause`, `E-STOP`, and AI dispatch commands) requires valid authentication.
-  - Auth modal features your exact hovering matte-black quadcopter (`assets/drone-hero.jpg`).
-  - 3 failed logins trigger a 15-second cooldown; sessions auto-lock after 10 minutes of inactivity. **Admin** unlocks the **Access Manager** to add/revoke operators in session.
-- **SKYHELP AI Commander**
-  - Continuous **AI Autopilot Orchestrator** dispatches specialized drones (`DRONE-2` Thermal & Fire, `DRONE-3` Env. Relay) to detected hazards and monitors battery reserves.
-  - Understands English & Hinglish commands (`"sabhi drone ka status"`, `"fire ke paas drone bhejo"`, `"drone 1 manual karo"`, `"agri mesh"`, `"4k relief"`, `"8k mode"`, `"thermal camera"`, `"safety check"`, `"rth all"`, `"patrol all"`, `"e-stop"`).
-
-## Files
-
-```text
-SKYHELP/
-├── index.html
-├── styles.css
-├── terrain3d.js
-├── script.js
-├── README.md
-└── assets/
-    ├── map-cyan-twin.jpg
-    ├── map-bihar-relief.jpg
-    ├── map-agri-mesh.jpg
-    ├── camera-village.jpg
-    └── drone-hero.jpg
+```bash
+npm install
+cp .env.example .env   # Optional: set GEMINI_API_KEY or OPENAI_API_KEY
+npm start
 ```
 
-*(Earlier versions are preserved in git history: `0c73e20` pitch deck, `8fec04b` initial 2D/3D GCS, `374919c` procedural WebGL 3D + Auth + AI.)*
+Open `http://localhost:3000`, click **Setup Admin**, and create your real Admin account.
+
+### Connect a Real MAVLink Drone (Pixhawk / ArduPilot / PX4 / SITL)
+
+1. Sign in as **Admin**, open the **Admin** tab, and issue a **Hardware Bridge Token** for your aircraft ID (e.g. `DRONE-1`).
+2. Install bridge dependencies and run:
+
+```bash
+pip install -r bridge/requirements.txt
+export SKYHELP_WS_URL="ws://<server-host>:3000/ws/telemetry"
+export SKYHELP_DEVICE_TOKEN="sk_drone_..."
+export MAVLINK_CONN="/dev/ttyACM0"   # or udp:127.0.0.1:14550
+export AIRCRAFT_ID="DRONE-1"
+python3 bridge/mavlink_bridge.py
+```
+
+## Regulatory & Safety Notice
+
+Real drone operations in India require compliance with **Drone Rules 2021**, **DGCA / Digital Sky** registration and airspace permissions, qualified Remote Pilot Certificate holders, and active hardware failsafes. Set `COOKIE_SECURE=true` and deploy behind HTTPS in production.
+
+*(Previous prototypes remain available in git history: `0c73e20` pitch deck, `8fec04b` initial simulation GCS, `374919c` procedural WebGL, `8078624` PDF texture prototype.)*

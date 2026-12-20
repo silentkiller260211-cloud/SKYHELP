@@ -1,0 +1,17 @@
+{
+  "name": "skyhelp-gcs",
+  "version": "2.0.0",
+  "description": "SKYHELP Real-World 3D Drone Ground Control Station — MapLibre GL 3D Globe, DEM terrain, 3D buildings, SQLite RBAC auth, WebSocket MAVLink gateway, mission planner & AI copilot.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.23.0",
+    "ws": "^8.23.4"
+  }
+}
