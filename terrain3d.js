@@ -1,66 +1,16 @@
 /* ============================================================================
-   SKYHELP Terrain3D — Zero-Dependency WebGL 3D Holographic Mapping Engine
-   Slide-matched visuals:
-     - "twin"   (Slide 2): Cyan/cobalt/emerald wireframe topographic terrain
-     - "relief" (Slide 5): Extruded emerald Bihar slab + glowing cyan river
-   Gracefully falls back to high-DPI Canvas 2D holographic rendering if WebGL
-   is unavailable, and uses WebGL anti-aliased contours for crisp 4K/8K output.
+   SKYHELP Terrain3D — WebGL 3D Holographic Slide-Matched Map Engine
+   Renders the exact original PDF 3D artwork as interactive WebGL textures:
+     - "twin"   (Slide 2): 3D river valley & cyan/emerald topographic contours
+     - "relief" (Slide 5): 3D extruded emerald Bihar relief & glowing blue river
+     - "agri"   (Slide 4): Twilight agricultural fields & solar relay mesh poles
+   Includes GLSL micro-contrast sharpening, animated radar sweep, glowing node
+   shimmer, smooth 3D perspective tilt/orbit/zoom, and 4K/8K PNG export.
    ============================================================================ */
 
 (function (global) {
   'use strict';
 
-  // Deterministic pseudo-noise for smooth organic ridges & hills
-  function hash2(x, y) {
-    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-    return n - Math.floor(n);
-  }
-
-  function valueNoise(x, y) {
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const u = fx * fx * (3 - 2 * fx);
-    const v = fy * fy * (3 - 2 * fy);
-    const a = hash2(ix, iy);
-    const b = hash2(ix + 1, iy);
-    const c = hash2(ix, iy + 1);
-    const d = hash2(ix + 1, iy + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  }
-
-  function fbm(x, y) {
-    let val = 0;
-    let amp = 0.55;
-    let freq = 1;
-    for (let i = 0; i < 4; i++) {
-      val += amp * valueNoise(x * freq, y * freq);
-      freq *= 2.08;
-      amp *= 0.48;
-    }
-    return val;
-  }
-
-  function distToSegment(px, py, ax, ay, bx, by) {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const len2 = dx * dx + dy * dy;
-    let t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
-    t = Math.max(0, Math.min(1, t));
-    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-  }
-
-  function distToPolyline(px, py, pts) {
-    let minD = 9999;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const d = distToSegment(px, py, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
-      if (d < minD) minD = d;
-    }
-    return minD;
-  }
-
-  // Minimal column-major 4x4 matrix helpers
   function mat4Perspective(fovRad, aspect, near, far) {
     const f = 1.0 / Math.tan(fovRad / 2);
     const nf = 1 / (near - far);
@@ -134,19 +84,25 @@
     return inv;
   }
 
+  const THEME_SOURCES = {
+    twin: 'assets/map-cyan-twin.jpg',
+    relief: 'assets/map-bihar-relief.jpg',
+    agri: 'assets/map-agri-mesh.jpg'
+  };
+
   class Terrain3DEngine {
     constructor(glCanvas, worldW, worldH) {
       this.canvas = glCanvas;
       this.worldW = worldW;
       this.worldH = worldH;
-      this.spanX = 10.0;
-      this.spanZ = 6.4;
+      this.spanX = 11.2;
+      this.spanY = 6.3; // Exact 16:9 matching original PDF renders!
 
-      this.theme = 'twin'; // 'twin' (Slide 2 cyan contour) | 'relief' (Slide 5 emerald Bihar slab)
+      this.theme = 'twin'; // 'twin' | 'relief' | 'agri'
       this.quality = '4k'; // 'hd' | '2k' | '4k' | '8k'
       this.cameraYaw = 0.0;
-      this.cameraPitch = 0.88; // radians from horizontal (1.48 = top-down 2D, 0.72 = dramatic 3D)
-      this.cameraDist = 11.4;
+      this.cameraPitch = 0.04; // Subtle live tilt looking straight into the pre-rendered 3D artwork
+      this.cameraDist = 8.4;
 
       this.cssW = 800;
       this.cssH = 520;
@@ -160,16 +116,13 @@
 
       this.useWebGL = false;
       this.gl = null;
-      this.hasDerivatives = false;
+      this.textures = {};
+      this.images = {};
       this.prog = null;
-      this.vaoVertCount = 0;
-      this.skirtVertCount = 0;
       this.vbo = null;
-      this.ibo = null;
-      this.skirtVbo = null;
-      this.skirtIbo = null;
 
       this._initContext();
+      this._preloadTextures();
     }
 
     _initContext() {
@@ -181,108 +134,60 @@
       }
       this.gl = gl;
       this.maxTexSize = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096);
-      this.hasDerivatives = Boolean(gl.getExtension('OES_standard_derivatives'));
 
       const vsSrc = `
         attribute vec3 aPos;
         attribute vec2 aUv;
-        attribute float aRiver;
-        attribute float aSkirt;
         uniform mat4 uVP;
-        varying vec3 vWorldPos;
         varying vec2 vUv;
-        varying float vHeight;
-        varying float vRiver;
-        varying float vSkirt;
         void main() {
-          vWorldPos = aPos;
           vUv = aUv;
-          vHeight = aPos.y;
-          vRiver = aRiver;
-          vSkirt = aSkirt;
           gl_Position = uVP * vec4(aPos, 1.0);
         }
       `;
 
-      const derivExt = this.hasDerivatives ? '#extension GL_OES_standard_derivatives : enable\n' : '';
-      const derivFn = this.hasDerivatives
-        ? `float aaLine(float val, float w) { float fw = max(fwidth(val), 0.0008); return 1.0 - smoothstep(0.0, fw * w, abs(fract(val - 0.5) - 0.5)); }`
-        : `float aaLine(float val, float w) { return 1.0 - smoothstep(0.0, 0.045 * w, abs(fract(val - 0.5) - 0.5)); }`;
-
-      const fsSrc = `${derivExt}
+      const fsSrc = `
         precision highp float;
+        uniform sampler2D uTex;
+        uniform vec2 uTexStep;
         uniform float uTime;
-        uniform float uTheme; // 0.0 = Cyan Digital Twin (Slide 2), 1.0 = Emerald Bihar Relief (Slide 5)
-        varying vec3 vWorldPos;
+        uniform float uSharp;
+        uniform float uRadarOn;
         varying vec2 vUv;
-        varying float vHeight;
-        varying float vRiver;
-        varying float vSkirt;
-        ${derivFn}
+
         void main() {
-          vec3 navyBg = vec3(0.019, 0.043, 0.122);
-          vec3 cobalt = vec3(0.055, 0.24, 0.56);
-          vec3 cyan   = vec3(0.098, 0.890, 1.000);
-          vec3 emld   = vec3(0.180, 0.898, 0.616);
+          vec3 c = texture2D(uTex, vUv).rgb;
 
-          // Vertical extruded slab edges
-          if (vSkirt > 0.5) {
-            float wallGrad = clamp((vHeight + 0.52) / 1.4, 0.0, 1.0);
-            float stripe = aaLine(vHeight * 14.0, 1.1) * 0.4;
-            vec3 edgeCol = mix(cobalt * 0.35, mix(cyan, emld, uTheme), wallGrad * 0.55 + stripe * 0.4);
-            gl_FragColor = vec4(edgeCol * (0.45 + 0.55 * wallGrad), 1.0);
-            return;
-          }
+          // Subtle unsharp-mask clarity enhancement scaled by HD/2K/4K/8K profile
+          vec3 blur = (
+            texture2D(uTex, vUv + vec2(uTexStep.x, 0.0)).rgb +
+            texture2D(uTex, vUv - vec2(uTexStep.x, 0.0)).rgb +
+            texture2D(uTex, vUv + vec2(0.0, uTexStep.y)).rgb +
+            texture2D(uTex, vUv - vec2(0.0, uTexStep.y)).rgb
+          ) * 0.25;
+          vec3 sharp = clamp(c + (c - blur) * uSharp, 0.0, 1.0);
 
-          float hNorm = clamp((vHeight + 0.18) / 1.45, 0.0, 1.0);
+          // Gentle shimmer along glowing cyan/emerald river & beacon pixels
+          float glowMask = smoothstep(0.55, 0.95, max(sharp.g, sharp.b));
+          float shimmer = 0.94 + 0.12 * sin(uTime * 2.2 + vUv.x * 14.0 - vUv.y * 9.0);
+          sharp *= mix(1.0, shimmer, glowMask * 0.45);
 
-          // High-precision topographic contour lines (razor sharp at 4K/8K!)
-          float majorContour = aaLine(vHeight * 7.5, 1.35);
-          float minorContour = aaLine(vHeight * 30.0, 0.95);
-          float gridLine = max(aaLine(vUv.x * 16.0, 0.85), aaLine(vUv.y * 10.0, 0.85));
+          // Animated holographic radar sweep ring radiating gently from center
+          vec2 p = (vUv - vec2(0.5, 0.52)) * vec2(1.77, 1.0);
+          float d = length(p);
+          float wave = smoothstep(0.045, 0.0, abs(fract(d * 1.15 - uTime * 0.14) - 0.5)) * uRadarOn;
+          sharp += vec3(0.08, 0.78, 0.96) * wave * 0.14 * (1.0 - smoothstep(0.45, 1.05, d));
 
-          // Animated radar sweep pulse radiating from Patna hub center
-          float distC = length(vWorldPos.xz);
-          float sweep = smoothstep(0.16, 0.0, abs(fract(distC * 0.16 - uTime * 0.22) - 0.5));
-          float ring = aaLine(distC * 0.48, 0.85) * 0.18;
+          // Soft navy vignette at outer frame edges to blend seamlessly with GCS shell
+          float vig = smoothstep(0.88, 0.38, length((vUv - 0.5) * vec2(1.05, 1.15)));
+          sharp = mix(vec3(0.02, 0.043, 0.122), sharp, mix(0.65, 1.0, vig));
 
-          // Theme 0: Cyan/Cobalt/Emerald wireframe contour map (Slide 2)
-          vec3 twinBase = mix(navyBg * 1.15, cobalt * 0.48, hNorm * 0.85);
-          vec3 twinContourCol = mix(cyan, emld, smoothstep(0.32, 0.88, hNorm));
-          vec3 twinCol = twinBase
-            + twinContourCol * (minorContour * 0.38 + majorContour * 0.92)
-            + cyan * (gridLine * 0.09 + sweep * 0.24 + ring * 0.4);
-
-          // Theme 1: Glowing Emerald 3D Bihar relief slab (Slide 5)
-          vec3 relBase = mix(vec3(0.025, 0.14, 0.12), vec3(0.09, 0.56, 0.41), hNorm);
-          vec3 relCol = relBase
-            + emld * (minorContour * 0.24 + majorContour * 0.62)
-            + cyan * (gridLine * 0.07 + sweep * 0.16 + ring);
-
-          vec3 col = mix(twinCol, relCol, uTheme);
-
-          // Glowing winding river channel (Ganges)
-          float riverMask = smoothstep(0.28, 0.88, vRiver);
-          float riverFlow = 0.86 + 0.14 * sin(vWorldPos.x * 4.5 - uTime * 2.4 + vWorldPos.z * 2.0);
-          vec3 riverCol = mix(cobalt * 0.9, cyan * 1.18, riverMask) * riverFlow;
-          col = mix(col, riverCol, riverMask * 0.9);
-
-          // Subtle perimeter frame glow
-          float edgeX = smoothstep(0.02, 0.0, min(vUv.x, 1.0 - vUv.x));
-          float edgeY = smoothstep(0.025, 0.0, min(vUv.y, 1.0 - vUv.y));
-          float border = max(edgeX, edgeY);
-          col = mix(col, mix(cyan, emld, uTheme), border * 0.55);
-
-          // Atmospheric distance fade
-          float fog = smoothstep(14.0, 24.0, length(vWorldPos.xz));
-          col = mix(col, navyBg, fog * 0.55);
-
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(sharp, 1.0);
         }
       `;
 
-      const vs = this._compileShader(gl.VERTEX_SHADER, vsSrc);
-      const fs = this._compileShader(gl.FRAGMENT_SHADER, fsSrc);
+      const vs = this._compile(gl.VERTEX_SHADER, vsSrc);
+      const fs = this._compile(gl.FRAGMENT_SHADER, fsSrc);
       if (!vs || !fs) {
         this.useWebGL = false;
         return;
@@ -301,21 +206,31 @@
       this.loc = {
         aPos: gl.getAttribLocation(prog, 'aPos'),
         aUv: gl.getAttribLocation(prog, 'aUv'),
-        aRiver: gl.getAttribLocation(prog, 'aRiver'),
-        aSkirt: gl.getAttribLocation(prog, 'aSkirt'),
         uVP: gl.getUniformLocation(prog, 'uVP'),
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uTexStep: gl.getUniformLocation(prog, 'uTexStep'),
         uTime: gl.getUniformLocation(prog, 'uTime'),
-        uTheme: gl.getUniformLocation(prog, 'uTheme')
+        uSharp: gl.getUniformLocation(prog, 'uSharp'),
+        uRadarOn: gl.getUniformLocation(prog, 'uRadarOn')
       };
 
+      const hx = this.spanX / 2;
+      const hy = this.spanY / 2;
+      // Vertical 3D-oriented plane so pre-rendered PDF perspective artwork shines cleanly without distortion
+      const quad = new Float32Array([
+        -hx,  hy, 0,  0, 0,
+         hx,  hy, 0,  1, 0,
+        -hx, -hy, 0,  0, 1,
+         hx, -hy, 0,  1, 1
+      ]);
       this.vbo = gl.createBuffer();
-      this.ibo = gl.createBuffer();
-      this.skirtVbo = gl.createBuffer();
-      this.skirtIbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+
       this.useWebGL = true;
     }
 
-    _compileShader(type, src) {
+    _compile(type, src) {
       const gl = this.gl;
       const sh = gl.createShader(type);
       gl.shaderSource(sh, src);
@@ -328,128 +243,41 @@
       return sh;
     }
 
-    sampleHeight(wx, wy) {
-      if (!this.sector) return 0;
-      const nx = wx / this.worldW;
-      const ny = wy / this.worldH;
-      const seed = this.sector.seed || 1.3;
-
-      // Multi-octave ridges higher around outer valleys, gently sloping near river basin
-      const ridge = fbm(nx * 3.8 + seed, ny * 2.8 + seed * 0.7);
-      const fine = fbm(nx * 10.5 - seed, ny * 8.4 + seed);
-      const riverDist = distToPolyline(wx, wy, this.sector.riverPts);
-      const riverCarve = Math.exp(-Math.pow(riverDist / 38, 2));
-
-      // Border taper so slab feels sculpted like a sleek holographic relief model
-      const edgeFade =
-        Math.min(1, nx / 0.08) *
-        Math.min(1, (1 - nx) / 0.08) *
-        Math.min(1, ny / 0.09) *
-        Math.min(1, (1 - ny) / 0.09);
-
-      const ridgeBoost = this.sector.ridgeBoost || 1.0;
-      const h = ((ridge * 1.15 + fine * 0.25) * ridgeBoost * (0.28 + 0.72 * edgeFade)) - riverCarve * 0.42;
-      return Math.max(-0.22, h);
-    }
-
-    sampleRiver(wx, wy) {
-      if (!this.sector) return 0;
-      const d = distToPolyline(wx, wy, this.sector.riverPts);
-      return Math.max(0, 1 - d / 26);
+    _preloadTextures() {
+      Object.entries(THEME_SOURCES).forEach(([key, url]) => {
+        const img = new Image();
+        img.onload = () => {
+          this.images[key] = img;
+          if (!this.useWebGL) return;
+          const gl = this.gl;
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+          this.textures[key] = tex;
+        };
+        img.src = url;
+      });
     }
 
     setSector(sector) {
       this.sector = sector;
-      if (this.useWebGL) this.rebuildMesh();
     }
 
     setQuality(quality) {
       this.quality = quality;
-      if (this.useWebGL) this.rebuildMesh();
       this.resize(this.cssW, this.cssH);
     }
 
     setTheme(theme) {
-      this.theme = theme;
+      this.theme = THEME_SOURCES[theme] ? theme : 'twin';
     }
 
-    rebuildMesh() {
-      const gl = this.gl;
-      if (!gl || !this.sector) return;
-      const highMesh = this.quality === '4k' || this.quality === '8k';
-      const segX = highMesh ? 148 : 96;
-      const segZ = highMesh ? 96 : 64;
-
-      // Interleaved vertex format: x, y, z, u, v, river, skirt (7 floats)
-      const verts = [];
-      const indices = [];
-
-      for (let iz = 0; iz <= segZ; iz++) {
-        const v = iz / segZ;
-        const wy = v * this.worldH;
-        const wz = (v - 0.5) * this.spanZ;
-        for (let ix = 0; ix <= segX; ix++) {
-          const u = ix / segX;
-          const wx = u * this.worldW;
-          const x = (u - 0.5) * this.spanX;
-          const h = this.sampleHeight(wx, wy);
-          const riv = this.sampleRiver(wx, wy);
-          verts.push(x, h, wz, u, v, riv, 0.0);
-        }
-      }
-
-      const row = segX + 1;
-      for (let iz = 0; iz < segZ; iz++) {
-        for (let ix = 0; ix < segX; ix++) {
-          const a = iz * row + ix;
-          const b = a + 1;
-          const c = a + row;
-          const d = c + 1;
-          indices.push(a, c, b, b, c, d);
-        }
-      }
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ibo);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
-      this.vaoVertCount = indices.length;
-
-      // Extruded vertical slab skirts along all 4 sides
-      const skirtVerts = [];
-      const skirtIdx = [];
-      const baseY = -0.52;
-      let cursor = 0;
-
-      const addEdge = (pts) => {
-        const start = cursor;
-        for (let i = 0; i < pts.length; i++) {
-          const [u, v] = pts[i];
-          const wx = u * this.worldW;
-          const wy = v * this.worldH;
-          const x = (u - 0.5) * this.spanX;
-          const z = (v - 0.5) * this.spanZ;
-          const h = this.sampleHeight(wx, wy);
-          skirtVerts.push(x, h, z, u, v, 0, 1.0);
-          skirtVerts.push(x, baseY, z, u, v, 0, 1.0);
-          cursor += 2;
-        }
-        for (let i = 0; i < pts.length - 1; i++) {
-          const i0 = start + i * 2;
-          skirtIdx.push(i0, i0 + 1, i0 + 2, i0 + 2, i0 + 1, i0 + 3);
-        }
-      };
-
-      const north = [], south = [], west = [], east = [];
-      for (let ix = 0; ix <= segX; ix++) { north.push([ix / segX, 0]); south.push([ix / segX, 1]); }
-      for (let iz = 0; iz <= segZ; iz++) { west.push([0, iz / segZ]); east.push([1, iz / segZ]); }
-      addEdge(north); addEdge(south); addEdge(west); addEdge(east);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.skirtVbo);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(skirtVerts), gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.skirtIbo);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(skirtIdx), gl.STATIC_DRAW);
-      this.skirtVertCount = skirtIdx.length;
+    getCurrentImage() {
+      return this.images[this.theme] || null;
     }
 
     _getScaleFactor() {
@@ -457,7 +285,7 @@
       if (this.quality === 'hd') return Math.min(1.0, dpr);
       if (this.quality === '2k') return Math.max(1.4, dpr);
       if (this.quality === '4k') return Math.max(2.0, dpr);
-      return 2.6; // '8k' crisp supersampled interactive profile (clamped safely below GPU max)
+      return 2.6;
     }
 
     resize(cssW, cssH) {
@@ -489,27 +317,27 @@
 
     _updateMatrices() {
       const aspect = this.cssW / this.cssH;
-      const proj = mat4Perspective(0.68, aspect, 0.2, 60);
+      const proj = mat4Perspective(0.68, aspect, 0.2, 50);
+      // Fit the 16:9 artwork nicely regardless of viewport aspect ratio
+      const fitDist = Math.max(this.cameraDist, (this.spanX / (2 * Math.tan(0.34) * aspect)) * 0.92);
+      const yaw = Math.max(-0.46, Math.min(0.46, this.cameraYaw));
+      const pitch = Math.max(-0.34, Math.min(0.44, this.cameraPitch));
       const eye = [
-        Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch) * this.cameraDist,
-        Math.sin(this.cameraPitch) * this.cameraDist,
-        Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch) * this.cameraDist
+        Math.sin(yaw) * Math.cos(pitch) * fitDist,
+        Math.sin(pitch) * fitDist,
+        Math.cos(yaw) * Math.cos(pitch) * fitDist
       ];
-      const view = mat4LookAt(eye, [0, 0.15, 0], [0, 1, 0]);
+      const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
       this.vp = mat4Mul(proj, view);
       this.vpInv = mat4Invert(this.vp);
     }
 
-    worldToGL(wx, wy, altMeters = 0) {
-      const x = (wx / this.worldW - 0.5) * this.spanX;
-      const z = (wy / this.worldH - 0.5) * this.spanZ;
-      const groundH = this.sampleHeight(wx, wy);
-      return [x, groundH + (altMeters / 100) * 1.15, z];
-    }
-
     project(wx, wy, altMeters = 0) {
       if (!this.vp) this._updateMatrices();
-      const [x, y, z] = this.worldToGL(wx, wy, altMeters);
+      const x = (wx / this.worldW - 0.5) * this.spanX;
+      const y = (0.5 - wy / this.worldH) * this.spanY;
+      // Lift drones slightly off the textured 3D terrain plane toward the viewer (+Z)
+      const z = (altMeters / 100) * 0.68;
       const m = this.vp;
       const cx = m[0] * x + m[4] * y + m[8] * z + m[12];
       const cy = m[1] * x + m[5] * y + m[9] * z + m[13];
@@ -523,7 +351,7 @@
       };
     }
 
-    // Raycast screen click onto average terrain plane (y = 0.25)
+    // Raycast onto Z = 0 textured map plane
     pickWorld(sx, sy) {
       if (!this.vpInv) this._updateMatrices();
       const ndcX = (sx / this.cssW) * 2 - 1;
@@ -538,14 +366,14 @@
       };
       const nearPt = unproj(-1);
       const farPt = unproj(1);
-      const dy = farPt[1] - nearPt[1];
-      if (Math.abs(dy) < 0.0001) return { wx: this.worldW / 2, wy: this.worldH / 2 };
-      const t = (0.25 - nearPt[1]) / dy;
+      const dz = farPt[2] - nearPt[2];
+      if (Math.abs(dz) < 0.0001) return { wx: this.worldW / 2, wy: this.worldH / 2 };
+      const t = (0 - nearPt[2]) / dz;
       const hitX = nearPt[0] + (farPt[0] - nearPt[0]) * t;
-      const hitZ = nearPt[2] + (farPt[2] - nearPt[2]) * t;
+      const hitY = nearPt[1] + (farPt[1] - nearPt[1]) * t;
       return {
         wx: (hitX / this.spanX + 0.5) * this.worldW,
-        wy: (hitZ / this.spanZ + 0.5) * this.worldH
+        wy: (0.5 - hitY / this.spanY) * this.worldH
       };
     }
 
@@ -555,34 +383,32 @@
       const gl = this.gl;
       gl.viewport(0, 0, this.renderW, this.renderH);
       gl.clearColor(0.019, 0.043, 0.122, 1.0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      const tex = this.textures[this.theme] || this.textures.twin;
+      if (!tex) return;
+
+      const img = this.images[this.theme] || this.images.twin;
+      const sharp = this.quality === '8k' ? 0.65 : this.quality === '4k' ? 0.48 : this.quality === '2k' ? 0.30 : 0.15;
 
       gl.useProgram(this.prog);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(this.loc.uTex, 0);
       gl.uniformMatrix4fv(this.loc.uVP, false, this.vp);
+      gl.uniform2f(this.loc.uTexStep, 1 / (img ? img.width : 1176), 1 / (img ? img.height : 661));
       gl.uniform1f(this.loc.uTime, timeSec);
-      gl.uniform1f(this.loc.uTheme, this.theme === 'relief' ? 1.0 : 0.0);
+      gl.uniform1f(this.loc.uSharp, sharp);
+      gl.uniform1f(this.loc.uRadarOn, this.theme === 'agri' ? 0.4 : 1.0);
 
-      const bindStride = 7 * 4;
-      const drawMesh = (vbo, ibo, count) => {
-        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.enableVertexAttribArray(this.loc.aPos);
-        gl.vertexAttribPointer(this.loc.aPos, 3, gl.FLOAT, false, bindStride, 0);
-        gl.enableVertexAttribArray(this.loc.aUv);
-        gl.vertexAttribPointer(this.loc.aUv, 2, gl.FLOAT, false, bindStride, 12);
-        gl.enableVertexAttribArray(this.loc.aRiver);
-        gl.vertexAttribPointer(this.loc.aRiver, 1, gl.FLOAT, false, bindStride, 20);
-        gl.enableVertexAttribArray(this.loc.aSkirt);
-        gl.vertexAttribPointer(this.loc.aSkirt, 1, gl.FLOAT, false, bindStride, 24);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
-      };
-
-      drawMesh(this.skirtVbo, this.skirtIbo, this.skirtVertCount);
-      drawMesh(this.vbo, this.ibo, this.vaoVertCount);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+      gl.enableVertexAttribArray(this.loc.aPos);
+      gl.vertexAttribPointer(this.loc.aPos, 3, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(this.loc.aUv);
+      gl.vertexAttribPointer(this.loc.aUv, 2, gl.FLOAT, false, 20, 12);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    // Export high-resolution snapshot clamped safely to GPU limits
     captureHighResPNG(targetW, targetH, overlayCanvas, timeSec) {
       const safeW = Math.min(this.maxTexSize, targetW);
       const safeH = Math.min(this.maxTexSize, Math.round(safeW * (this.cssH / this.cssW)));
@@ -598,7 +424,6 @@
       octx.drawImage(this.canvas, 0, 0, safeW, safeH);
       if (overlayCanvas) octx.drawImage(overlayCanvas, 0, 0, safeW, safeH);
 
-      // Restore interactive buffer size
       this.renderW = prevW; this.renderH = prevH;
       this.canvas.width = prevW; this.canvas.height = prevH;
       this.render(timeSec);

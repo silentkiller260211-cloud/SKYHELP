@@ -176,6 +176,12 @@
 
   const terrain = new window.Terrain3DEngine(terrainCanvas, WORLD_W, WORLD_H);
 
+  // Preload exact PDF aerial village + smoke plume image for Live Drone Feed
+  const camFeedImg = new Image();
+  let camFeedLoaded = false;
+  camFeedImg.onload = () => { camFeedLoaded = true; };
+  camFeedImg.src = 'assets/camera-village.jpg';
+
   // --------------------------------------------------------------------------
   // Utility Helpers
   // --------------------------------------------------------------------------
@@ -527,6 +533,11 @@
       appendAiMessage('bot', 'Activated Bihar Relief emerald 3D extruded terrain theme (Slide 5 style).');
       return;
     }
+    if (cmd.includes('agri') || cmd.includes('farm') || cmd.includes('mesh') || cmd.includes('khet')) {
+      setTheme('agri');
+      appendAiMessage('bot', 'Activated Agri Mesh twilight solar-relay farmland monitoring view.');
+      return;
+    }
     if (cmd.includes('cyan') || cmd.includes('twin') || cmd.includes('wireframe')) {
       setTheme('twin');
       appendAiMessage('bot', 'Activated Cyan Twin holographic wireframe contour map (Slide 2 style).');
@@ -801,10 +812,16 @@
     const w = terrain.cssW, h = terrain.cssH;
     hudCtx.clearRect(0, 0, w, h);
 
-    // Fallback holographic 2D grid ONLY if WebGL context failed
+    // Fallback to exact PDF artwork on 2D Canvas ONLY if WebGL context failed
     if (!terrain.useWebGL) {
       hudCtx.fillStyle = '#050b1f';
       hudCtx.fillRect(0, 0, w, h);
+      const fbImg = terrain.getCurrentImage();
+      if (fbImg) {
+        const s = Math.max(w / fbImg.width, h / fbImg.height);
+        const dw = fbImg.width * s, dh = fbImg.height * s;
+        hudCtx.drawImage(fbImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      }
     }
 
     const s = SECTORS[sectorKey];
@@ -1018,61 +1035,72 @@
   // --------------------------------------------------------------------------
   function renderCamera() {
     const d = getSelectedDrone();
-    const s = SECTORS[sectorKey];
     const cw = camCanvas.width, ch = camCanvas.height;
     const isThermal = camMode === 'thermal';
 
-    camCtx.fillStyle = isThermal ? '#0b0e2e' : '#091522';
+    camCtx.save();
+    camCtx.fillStyle = isThermal ? '#0b0e2e' : '#050b1f';
     camCtx.fillRect(0, 0, cw, ch);
 
-    const viewScale = Math.max(0.9, 2.3 - (d.alt / 130));
-    camCtx.save();
-    camCtx.translate(cw / 2, ch / 2 + (gimbalPitch + 90) * 0.16);
-    camCtx.rotate(-d.heading - Math.PI / 2);
-    camCtx.scale(viewScale, viewScale);
-    camCtx.translate(-d.x, -d.y);
+    if (camFeedLoaded) {
+      // Dynamic crop/pan/zoom driven by selected drone position, altitude & gimbal pitch
+      const zoomF = Math.max(1.06, Math.min(1.65, 1.58 - (d.alt / 260)));
+      const dw = cw * zoomF;
+      const dh = ch * zoomF;
+      const normX = d.x / WORLD_W; // 0..1
+      const normY = d.y / WORLD_H; // 0..1
+      const gimbalBias = ((gimbalPitch + 45) / 90) * 18;
+      const maxPanX = dw - cw;
+      const maxPanY = dh - ch;
+      const drawX = -normX * maxPanX;
+      const drawY = -Math.max(0, Math.min(maxPanY, normY * maxPanY + gimbalBias));
 
-    s.fields.forEach((f) => {
-      camCtx.fillStyle = isThermal ? '#16204f' : '#112c24';
-      camCtx.fillRect(f.x, f.y, f.w, f.h);
-    });
-
-    camCtx.beginPath();
-    s.riverPts.forEach(([rx, ry], i) => (i === 0 ? camCtx.moveTo(rx, ry) : camCtx.lineTo(rx, ry)));
-    camCtx.strokeStyle = isThermal ? '#041d4a' : '#0c3b58';
-    camCtx.lineWidth = 28;
-    camCtx.lineCap = 'round';
-    camCtx.stroke();
-
-    s.villages.forEach((v) => {
-      for (let i = 0; i < 8; i++) {
-        const bx = v.x + Math.cos(i * 0.8) * (i % 3) * 11;
-        const by = v.y + Math.sin(i * 0.8) * (i % 3) * 11;
-        camCtx.fillStyle = isThermal ? '#2d2d6b' : '#334155';
-        camCtx.fillRect(bx - 5, by - 4, 10, 8);
-      }
-    });
-
-    hazards.forEach((hz) => {
-      if (hz.status === 'DISMISSED') return;
-      const isWater = hz.type.toLowerCase().includes('water');
-      const r = hz.radius * 0.55 * (0.94 + Math.sin(clockTick * 6) * 0.06);
-      const grad = camCtx.createRadialGradient(hz.x, hz.y, 2, hz.x, hz.y, r);
       if (isThermal) {
-        grad.addColorStop(0, isWater ? '#00e5ff' : '#ffffff');
-        grad.addColorStop(0.3, isWater ? 'rgba(0,120,255,0.65)' : '#ffee32');
-        grad.addColorStop(0.65, isWater ? 'rgba(0,0,100,0)' : '#ff4d00');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        camCtx.filter = 'contrast(1.45) saturate(3.2) hue-rotate(192deg) brightness(0.95)';
       } else {
-        grad.addColorStop(0, isWater ? 'rgba(25,227,255,0.55)' : 'rgba(255,175,45,0.95)');
-        grad.addColorStop(0.45, isWater ? 'rgba(10,50,80,0)' : 'rgba(230,80,20,0.65)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        camCtx.filter = 'contrast(1.08) saturate(1.12)';
       }
-      camCtx.fillStyle = grad;
+      camCtx.drawImage(camFeedImg, drawX, drawY, dw, dh);
+      camCtx.filter = 'none';
+
+      // Subtle atmospheric thermal false-color wash when in THERMAL mode
+      if (isThermal) {
+        camCtx.fillStyle = 'rgba(22, 10, 75, 0.24)';
+        camCtx.fillRect(0, 0, cw, ch);
+      }
+
+      // Live flickering hotspot glow near fire/smoke plume in image upper-right
+      const fireX = drawX + dw * 0.748;
+      const fireY = drawY + dh * 0.285;
+      const heat = Math.min(1, d.sensors.smoke / 70);
+      const pulse = 0.88 + Math.sin(clockTick * 7) * 0.12;
+      const r = (isThermal ? 42 : 24) * (0.7 + heat * 0.6) * pulse;
+      const g = camCtx.createRadialGradient(fireX, fireY, 2, fireX, fireY, r);
+      if (isThermal) {
+        g.addColorStop(0, 'rgba(255, 255, 240, 0.96)');
+        g.addColorStop(0.28, 'rgba(255, 230, 40, 0.82)');
+        g.addColorStop(0.62, 'rgba(255, 70, 0, 0.45)');
+        g.addColorStop(1, 'rgba(110, 0, 90, 0)');
+      } else {
+        g.addColorStop(0, `rgba(255, 180, 50, ${0.42 + heat * 0.35})`);
+        g.addColorStop(1, 'rgba(230, 80, 20, 0)');
+      }
+      camCtx.fillStyle = g;
       camCtx.beginPath();
-      camCtx.arc(hz.x, hz.y, r, 0, Math.PI * 2);
+      camCtx.arc(fireX, fireY, r, 0, Math.PI * 2);
       camCtx.fill();
-    });
+
+      // Highlight smoke detection box when drone senses elevated heat/smoke
+      if (d.sensors.flame !== 'None' || d.sensors.smoke > 25) {
+        camCtx.strokeStyle = isThermal ? '#ffee32' : '#f59e0b';
+        camCtx.lineWidth = 1.4;
+        camCtx.strokeRect(fireX - 20, fireY - 22, 40, 34);
+        camCtx.font = '700 8.5px "JetBrains Mono", monospace';
+        camCtx.fillStyle = isThermal ? '#ffee32' : '#fbbf24';
+        camCtx.textAlign = 'center';
+        camCtx.fillText('SMOKE / HEAT', fireX, fireY - 26);
+      }
+    }
     camCtx.restore();
 
     // Crosshair + telemetry strip
@@ -1370,16 +1398,16 @@
   $$('[data-cam]').forEach((b) => b.addEventListener('click', () => setCamMode(b.dataset.cam)));
 
   $('#view-3d-btn').addEventListener('click', () => {
-    terrain.cameraPitch = 0.86; terrain.cameraYaw = 0; terrain.cameraDist = 11.4;
+    terrain.cameraPitch = 0.14; terrain.cameraYaw = -0.06; terrain.cameraDist = 8.4;
     $('#view-3d-btn').classList.add('is-active'); $('#view-2d-btn').classList.remove('is-active');
   });
   $('#view-2d-btn').addEventListener('click', () => {
-    terrain.cameraPitch = 1.48; terrain.cameraYaw = 0; terrain.cameraDist = 10.6;
+    terrain.cameraPitch = 0.0; terrain.cameraYaw = 0.0; terrain.cameraDist = 9.0;
     $('#view-2d-btn').classList.add('is-active'); $('#view-3d-btn').classList.remove('is-active');
   });
-  $('#zoom-in-btn').addEventListener('click', () => { terrain.cameraDist = Math.max(5.5, terrain.cameraDist - 1.4); });
-  $('#zoom-out-btn').addEventListener('click', () => { terrain.cameraDist = Math.min(20, terrain.cameraDist + 1.4); });
-  $('#zoom-reset-btn').addEventListener('click', () => { terrain.cameraPitch = 0.86; terrain.cameraYaw = 0; terrain.cameraDist = 11.4; });
+  $('#zoom-in-btn').addEventListener('click', () => { terrain.cameraDist = Math.max(4.6, terrain.cameraDist - 1.1); });
+  $('#zoom-out-btn').addEventListener('click', () => { terrain.cameraDist = Math.min(13.5, terrain.cameraDist + 1.1); });
+  $('#zoom-reset-btn').addEventListener('click', () => { terrain.cameraPitch = 0.04; terrain.cameraYaw = 0.0; terrain.cameraDist = 8.4; });
 
   $('#snapshot-btn').addEventListener('click', () => {
     const targetW = terrain.quality === '8k' ? 7680 : terrain.quality === '2k' ? 2560 : terrain.quality === 'hd' ? 1920 : 3840;
@@ -1417,8 +1445,8 @@
       const dy = e.clientY - dragStart.y;
       if (Math.hypot(dx, dy) > 5) dragged = true;
       if (dragged) {
-        terrain.cameraYaw = dragStart.yaw - dx * 0.006;
-        terrain.cameraPitch = Math.max(0.32, Math.min(1.5, dragStart.pitch + dy * 0.006));
+        terrain.cameraYaw = Math.max(-0.46, Math.min(0.46, dragStart.yaw - dx * 0.004));
+        terrain.cameraPitch = Math.max(-0.32, Math.min(0.42, dragStart.pitch + dy * 0.004));
       }
     }
   });

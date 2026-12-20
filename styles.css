@@ -1260,6 +1260,22 @@ button {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
+.modal-drone-banner {
+  margin: -20px -20px 14px;
+  height: 112px;
+  overflow: hidden;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-bottom: 1px solid var(--cyan-border);
+  background: var(--bg-deep);
+}
+
+.modal-drone-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
 .modal-head {
   display: flex;
   justify-content: space-between;
