@@ -1,42 +1,42 @@
-# SKYHELP
+# SKYHELP — Ground Control Station (GCS)
 
-**Intelligent Assistance Through AI, Drones and 3D Technology**
+A real-time web Ground Control Station built to operate autonomous drones automatically and switch any unit to authorised **Manual Control Mode** with live flight telemetry, synthetic RGB/thermal vision, safety interlocks, and a WebSocket hardware-bridge hook.
 
-> **Concept Prototype · Not Yet Operational:** SKYHELP is a student-led innovation concept and software prototype. All dashboard metrics, GPS coordinates, live camera feeds, alerts, and 30-drone fleet figures represent simulated or conceptual planning data. Real drone operations require qualified operators, DGCA / Drone Rules 2021 compliance, legal permissions, and safety assessments.
+> **Important Note (Simulation vs Real Drones):** Right now, this web app runs on its built-in **SimulationAdapter** in the browser with no physical drone attached. To control real physical hardware (e.g., Pixhawk / ArduPilot / PX4 via MAVLink or MQTT), connect a local WebSocket telemetry gateway under the **Hardware Link** tab. Real drone flights in India require DGCA / Drone Rules 2021 compliance, Digital Sky registration, airspace permissions, and qualified Remote Pilot Certificate holders.
 
-## What's Inside
+## Key Capabilities
 
-Built with pure HTML, Vanilla CSS, and Vanilla JavaScript (zero build step) following the midnight-navy (`#050b1f`), electric-cyan (`#19e3ff`), and emerald-green (`#2ee59d`) visual system of the SKYHELP pitch presentation:
+- **Autonomous Mode (`AUTO`)**
+  - Multi-drone fleet (`DRONE-1` Mapping & RGB, `DRONE-2` Thermal & Fire, `DRONE-3` Env. Relay) automatically patrols sector waypoints across **Patna**, **Gaya**, and **Muzaffarpur**.
+  - Distance-driven sensor fusion updates `TEMP`, `SMOKE`, `GAS`, `FLAME`, and `WATER` readings continuously as drones fly near active hazards.
+  - Autonomous hazard detection flags new anomalies (`+ Test Hazard` tool lets you test detection live) and routes alerts for human review (`Inspect`, `Verify`, `Dismiss`).
+  - Built-in safety interlocks: **Auto-RTH below 20% battery**, **Geofence boundary clamp**, and **Human review for hazard alerts**.
+- **Manual Control Mode (`MANUAL`)**
+  - Protected by the **Operator Verification** access gate (`Viewer` is read-only and blocked; `Authorised Operator` / `Admin` unlock single-operator control).
+  - Dual touch/mouse virtual joysticks (**ALT/YAW** & **PITCH/ROLL**), **WASD / Arrow keys**, `Q/E` yaw, `R/F` altitude, `Space` hover hold, max speed limit slider, gimbal pitch slider, and quick altitude/hold buttons.
+  - One-click `Takeoff`, `Hover Hold`, `Land`, `RTH`, `Resume Patrol`, and `E-STOP ALL`.
+- **Interactive 2D Map / 3D Tilt Canvas & Live Synthetic Camera Feed**
+  - Real-time `<canvas>` tactical map with `2D Map` / `3D Tilt` projection, zoom controls, click-to-fly **Go-To**, **+ Waypoint** mission builder, **+ Test Hazard** spawner, flight trails, scan footprints, and altitude drop lines.
+  - Real-time `<canvas>` live drone camera view (**RGB** & **THERMAL** false-color infrared modes) dynamically rendered from the selected drone's position, altitude, heading, and gimbal pitch.
+- **Audit Logging & Hardware Adapter**
+  - Every command, mode switch, blocked `Viewer` request, hazard detection, and E-Stop is recorded in the **Log** tab and exportable as JSON.
+  - The **Hardware Link** tab provides a clean WebSocket adapter configuration (`ws://localhost:8080/skyhelp-telemetry`) and JSON command protocol schema for plugging in a real MAVLink/MQTT gateway later.
 
-- **Hero Cover** — Full-bleed dark aerospace quadcopter showcase with overview metadata and quick navigation to the interactive demo or Pitch Mode.
-- **01 · Problem Identification** — Asymmetric split section with connected vertical timeline bullets that highlight pinned callouts (`Possible smoke signal` and `Remote village · exact location unclear`) on the aerial twilight village scene.
-- **02 · Proposed Solution – SKYHELP** — Interactive 6-step pipeline (`Data Collection` → `GPS Location` → `3D Map` → `AI Analysis` → `Alert` → `Human Verification`), interactive monitoring dashboard (`Live 3D map`, `Drones`, `Sensors`, `Alerts`, `Reports`), Bihar sector switcher (`Patna`, `Gaya`, `Muzaffarpur`), clickable `DRONE-1/2/3` telemetry popovers, working hazard verification/dismiss/reset flow, client-side JSON report export, Core Technologies grid, and simulated Live Feed panel.
-- **03 · What Makes SKYHELP Unique?** — Five core capabilities timeline alongside the `Automatic Mode` vs `Manual Control Mode` comparison and an interactive simulated Operator Authorisation Gate modal (enforcing read-only blocking for `Viewer` and audit-logging handovers).
-- **04 · Potential Impact & Beneficiaries** — Rural mesh-network farmland visual, 3×2 beneficiary grid, and 3×2 app feature pills.
-- **05 · Feasibility & Future Scope** — Stage 1 & Stage 2 roadmap timeline, interactive 5-hub conceptual Bihar 3D network map, and interactive proportional stacked bar chart for the conceptual **30-drone long-term vision** (`12` Mapping & Monitoring, `6` Fire & Emergency Monitoring, `6` Agricultural Monitoring, `3` Future Medical & Logistics Pilot Concepts, `3` Training & Backup).
-- **06 · Technical Blueprint & Responsible Innovation** — Tabbed summary covering the planned software stack (`Cesium + Unity + Unreal later`, `Python/OpenCV`, `Flutter`, `Firebase`, `MQTT`, offline caching), prototype cost estimate tiers (INR), safety & compliance (`Drone Rules 2021`, human-in-the-loop AI, RBAC), and student-founder journey (`Bihar Start-Up Policy 2022` context).
-- **Interactive Pitch Mode** — Fullscreen 6-slide presentation overlay navigable with `←`, `→`, and `Esc`.
-
-## Project Structure
+## Files
 
 ```text
 SKYHELP/
-├── index.html
-├── styles.css
-├── script.js
-├── README.md
-└── assets/
-    ├── hero-drone.jpg
-    ├── problem-village.jpg
-    ├── bihar-3d-map.jpg
-    ├── unique-drone.jpg
-    ├── impact-agriculture.jpg
-    └── bihar-network-map.jpg
+├── index.html   # Full-viewport 3-pane GCS interface & auth modal
+├── styles.css   # Midnight navy / cyan / emerald / amber GCS styling
+├── script.js    # Flight physics, 2D/3D map, RGB/thermal camera, RBAC & WebSocket adapter
+└── README.md
 ```
+
+*(The previous static pitch-deck version is preserved in git history at commit `0c73e20`.)*
 
 ## Running Locally
 
-Open `index.html` directly in any modern browser, or serve the directory locally:
+Open `index.html` in a modern browser, or serve the folder locally:
 
 ```bash
 python3 -m http.server 8000
