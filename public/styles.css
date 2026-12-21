@@ -771,11 +771,12 @@ code { font-family: var(--mono); font-size: 11px; color: var(--cyan); }
 }
 
 @media (max-width: 880px) {
-  .shell { height: auto; min-height: 100vh; overflow: visible; }
+  .shell { height: auto; min-height: 100vh; overflow-x: hidden; }
   .workspace { grid-template-columns: 1fr; overflow: visible; }
   .map-wrap { order: -1; height: 500px; }
   .rail-left, .rail-right { border: none; border-top: 1px solid var(--border-strong); overflow: visible; }
-  .topbar { flex-wrap: wrap; height: auto; padding: 8px 10px; gap: 8px; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px 10px; gap: 6px; max-width: 100%; overflow: hidden; }
+  .topbar-group, .topbar-right { flex-wrap: wrap; max-width: 100%; gap: 6px; }
   .search-form { order: 3; max-width: none; width: 100%; flex-basis: 100%; }
 }
 
@@ -783,4 +784,311 @@ code { font-family: var(--mono); font-size: 11px; color: var(--cyan); }
   .uplink-pill { display: none; }
   .map-telemetry { font-size: 9.5px; }
   .map-telemetry .sep:last-of-type, #map-mode-banner { display: none; }
+}
+
+/* ============================================================================
+   Fleet Hub (3x3 Grid), Drone Manual Inspector, Team Comms & Audio Voice AI
+   ============================================================================ */
+.btn-voice {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+.btn-voice:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.24);
+}
+
+.comms-thread {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.comms-msg {
+  padding: 7px 9px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.comms-msg-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--cyan);
+  margin-bottom: 3px;
+}
+
+.modal-wide {
+  width: min(100%, 1080px);
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hub-card {
+  background: #070d1c;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hub-card h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-sec);
+}
+
+.hub-card-span { grid-column: 1 / -1; }
+.hub-list { display: flex; flex-direction: column; gap: 5px; max-height: 165px; overflow-y: auto; font-size: 11px; }
+
+.hub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.hub-mini-form {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 0.9fr auto;
+  gap: 5px;
+  margin-top: auto;
+}
+.hub-reg-form {
+  grid-template-columns: 1fr 1.3fr 1fr 0.9fr 0.6fr auto;
+}
+.hub-mini-form input,
+.hub-mini-form select,
+.insp-head-actions select,
+.insp-takeoff-form input,
+.insp-goto-form input,
+.voice-controls-bar select {
+  min-width: 0;
+  padding: 5px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.kpi-grid,
+.gauge-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.kpi-tile,
+.gauge-tile {
+  padding: 8px 9px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 4px;
+}
+.kpi-tile strong,
+.gauge-tile strong {
+  font-size: 19px;
+  color: var(--text);
+  line-height: 1.1;
+}
+.kpi-tile span,
+.gauge-tile span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.gauge-bar {
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.gauge-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+}
+.gauge-bar > i.is-warn { background: var(--amber); }
+.gauge-bar > i.is-low { background: var(--red); }
+
+/* Drone Manual Inspector */
+.insp-head-actions { display: flex; align-items: center; gap: 10px; }
+.insp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 0.95fr;
+  gap: 10px;
+}
+.radar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.radar-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  color: var(--text-sec);
+}
+.radar-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.lg-cyan { background: var(--cyan); }
+.lg-amber { background: var(--amber); }
+
+.elev-box {
+  background: #040914;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px;
+}
+
+.insp-takeoff-form {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 6px;
+}
+.insp-goto-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 5px;
+}
+
+/* Audio AI Voice Assistant Drawer */
+.voice-drawer {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 110;
+  width: min(calc(100% - 32px), 390px);
+  max-height: min(620px, calc(100vh - 80px));
+  background: var(--surface);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+.voice-drawer[hidden] { display: none; }
+
+.voice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.voice-head h3 { margin: 0; font-size: 16px; }
+
+.voice-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.voice-controls-bar select { flex: 1; }
+.voice-auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-sec);
+  cursor: pointer;
+}
+
+.voice-status-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #070d1c;
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  color: var(--text-sec);
+}
+
+.wave-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+.wave-bars span {
+  display: block;
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+.wave-bars.is-active span {
+  background: var(--emerald);
+  animation: wavePulse 0.8s ease-in-out infinite alternate;
+}
+.wave-bars.is-speaking span {
+  background: var(--cyan);
+  animation: wavePulse 0.65s ease-in-out infinite alternate;
+}
+.wave-bars span:nth-child(2) { animation-delay: 0.1s; }
+.wave-bars span:nth-child(3) { animation-delay: 0.2s; }
+.wave-bars span:nth-child(4) { animation-delay: 0.3s; }
+.wave-bars span:nth-child(5) { animation-delay: 0.4s; }
+
+@keyframes wavePulse {
+  from { height: 5px; }
+  to { height: 18px; }
+}
+
+.voice-thread { min-height: 130px; max-height: 220px; }
+
+.voice-input-area {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mic-btn.is-listening {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+@media (max-width: 980px) {
+  .hub-grid, .insp-grid { grid-template-columns: 1fr; }
+  .hub-reg-form, .hub-mini-form { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 720px) {
+  #open-fleet-hub-btn, #open-inspector-btn { padding: 4px 7px; font-size: 10.5px; }
 }

@@ -95,6 +95,40 @@ db.exec(`
     details_json TEXT,
     ip TEXT
   );
+
+  CREATE TABLE IF NOT EXISTS fleet_registry (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    aircraft_id TEXT NOT NULL UNIQUE,
+    model TEXT NOT NULL,
+    uin TEXT DEFAULT '',
+    role TEXT DEFAULT 'Monitoring',
+    status TEXT NOT NULL CHECK(status IN ('active', 'maintenance', 'standby', 'offline')) DEFAULT 'standby',
+    flight_hours REAL NOT NULL DEFAULT 0,
+    notes TEXT DEFAULT '',
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS maintenance_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    aircraft_id TEXT NOT NULL,
+    task TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('scheduled', 'due_soon', 'completed')) DEFAULT 'scheduled',
+    due_date TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS comms_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_email TEXT NOT NULL,
+    sender_name TEXT NOT NULL,
+    sender_role TEXT NOT NULL,
+    channel TEXT NOT NULL DEFAULT 'ops',
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `);
 
 function logAudit({ actor, actorRole, action, target = '', details = {}, ip = '' }) {

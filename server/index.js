@@ -34,7 +34,7 @@ const {
   generateDeviceToken,
   verifyDeviceToken
 } = require('./auth');
-const { runAiCommand } = require('./ai');
+const { runAiCommand, runVoiceAssistant } = require('./ai');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -320,11 +320,17 @@ const server = http.createServer(async (req, res) => {
       const missions = db.prepare('SELECT * FROM missions ORDER BY updated_at DESC').all();
       const geofences = db.prepare('SELECT * FROM geofences ORDER BY created_at DESC').all();
       const incidents = db.prepare('SELECT * FROM incidents ORDER BY created_at DESC').all();
+      const fleet = db.prepare('SELECT * FROM fleet_registry ORDER BY aircraft_id ASC').all();
+      const maintenance = db.prepare('SELECT * FROM maintenance_items ORDER BY id DESC').all();
+      const comms = db.prepare('SELECT * FROM comms_messages ORDER BY id DESC LIMIT 50').all().reverse();
       return sendJson(res, 200, {
         aircraft: getOnlineAircraftList(),
         missions,
         geofences,
         incidents,
+        fleet,
+        maintenance,
+        comms,
         setupRequired: userCount() === 0,
         aiProvider: process.env.GEMINI_API_KEY ? 'gemini' : process.env.OPENAI_API_KEY ? 'openai' : 'local-ops'
       });
@@ -648,6 +654,132 @@ const server = http.createServer(async (req, res) => {
       });
       logAudit({ actor: user.email, actorRole: user.role, action: 'AI_QUERY', target: result.provider, details: { prompt: prompt.slice(0, 120) }, ip });
       return sendJson(res, 200, result);
+    }
+
+    // Dedicated Audio / Voice AI Assistant Chat
+    if (pathname === '/api/ai/assistant' && method === 'POST') {
+      const user = requireUser(req, res, ['admin', 'operator', 'viewer']);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      const prompt = String(body.prompt || '').trim();
+      if (!prompt) return sendJson(res, 400, { error: 'Prompt is required.' });
+      const result = await runVoiceAssistant({
+        prompt,
+        lang: body.lang === 'hi-IN' ? 'hi-IN' : 'en-IN',
+        selectedAircraftId: body.selectedAircraftId || null,
+        aircraft: getOnlineAircraftList(),
+        fleet: db.prepare('SELECT * FROM fleet_registry ORDER BY aircraft_id ASC').all(),
+        maintenance: db.prepare('SELECT * FROM maintenance_items ORDER BY id DESC').all(),
+        incidents: db.prepare('SELECT * FROM incidents ORDER BY created_at DESC LIMIT 20').all(),
+        missions: db.prepare('SELECT * FROM missions ORDER BY updated_at DESC LIMIT 15').all(),
+        weather: body.weather || null
+      });
+      logAudit({ actor: user.email, actorRole: user.role, action: 'VOICE_AI_QUERY', target: result.provider, details: { lang: body.lang || 'en-IN', prompt: prompt.slice(0, 120) }, ip });
+      return sendJson(res, 200, result);
+    }
+
+    // Fleet Registry CRUD (persistent SQLite aircraft inventory)
+    if (pathname === '/api/fleet' && method === 'GET') {
+      return sendJson(res, 200, { fleet: db.prepare('SELECT * FROM fleet_registry ORDER BY aircraft_id ASC').all() });
+    }
+    if (pathname === '/api/fleet' && method === 'POST') {
+      const user = requireUser(req, res, ['admin', 'operator']);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      const aircraftId = String(body.aircraft_id || '').trim().toUpperCase();
+      const model = String(body.model || '').trim();
+      if (!aircraftId || !model) return sendJson(res, 400, { error: 'aircraft_id and model are required.' });
+      const status = ['active', 'maintenance', 'standby', 'offline'].includes(body.status) ? body.status : 'standby';
+      try {
+        const info = db.prepare(`
+          INSERT INTO fleet_registry (aircraft_id, model, uin, role, status, flight_hours, notes, created_by, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(aircraftId, model, String(body.uin || ''), String(body.role || 'Monitoring'), status, Number(body.flight_hours || 0), String(body.notes || ''), user.email, new Date().toISOString());
+        const item = db.prepare('SELECT * FROM fleet_registry WHERE id = ?').get(info.lastInsertRowid);
+        logAudit({ actor: user.email, actorRole: user.role, action: 'FLEET_ADD', target: aircraftId, details: { model, status }, ip });
+        broadcastToClients('FLEET_UPDATE', { item });
+        return sendJson(res, 201, { item });
+      } catch (err) {
+        if (String(err.message).includes('UNIQUE')) return sendJson(res, 409, { error: 'Aircraft ID already registered.' });
+        throw err;
+      }
+    }
+    const fleetDelMatch = pathname.match(/^\/api\/fleet\/(\d+)$/);
+    if (fleetDelMatch && method === 'DELETE') {
+      const user = requireUser(req, res, ['admin', 'operator']);
+      if (!user) return;
+      db.prepare('DELETE FROM fleet_registry WHERE id = ?').run(Number(fleetDelMatch[1]));
+      logAudit({ actor: user.email, actorRole: user.role, action: 'FLEET_DELETE', target: fleetDelMatch[1], ip });
+      return sendJson(res, 200, { ok: true });
+    }
+
+    // Maintenance Tracker CRUD
+    if (pathname === '/api/maintenance' && method === 'GET') {
+      return sendJson(res, 200, { maintenance: db.prepare('SELECT * FROM maintenance_items ORDER BY id DESC').all() });
+    }
+    if (pathname === '/api/maintenance' && method === 'POST') {
+      const user = requireUser(req, res, ['admin', 'operator']);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      const aircraftId = String(body.aircraft_id || '').trim().toUpperCase();
+      const task = String(body.task || '').trim();
+      if (!aircraftId || !task) return sendJson(res, 400, { error: 'aircraft_id and task are required.' });
+      const status = ['scheduled', 'due_soon', 'completed'].includes(body.status) ? body.status : 'scheduled';
+      const info = db.prepare(`
+        INSERT INTO maintenance_items (aircraft_id, task, status, due_date, notes, created_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(aircraftId, task, status, String(body.due_date || ''), String(body.notes || ''), user.email, new Date().toISOString());
+      const item = db.prepare('SELECT * FROM maintenance_items WHERE id = ?').get(info.lastInsertRowid);
+      logAudit({ actor: user.email, actorRole: user.role, action: 'MAINT_CREATE', target: `${aircraftId}: ${task}`, details: { status }, ip });
+      return sendJson(res, 201, { item });
+    }
+    const maintPatchMatch = pathname.match(/^\/api\/maintenance\/(\d+)$/);
+    if (maintPatchMatch && method === 'PATCH') {
+      const user = requireUser(req, res, ['admin', 'operator']);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      const status = ['scheduled', 'due_soon', 'completed'].includes(body.status) ? body.status : 'completed';
+      db.prepare('UPDATE maintenance_items SET status = ? WHERE id = ?').run(status, Number(maintPatchMatch[1]));
+      const item = db.prepare('SELECT * FROM maintenance_items WHERE id = ?').get(Number(maintPatchMatch[1]));
+      logAudit({ actor: user.email, actorRole: user.role, action: 'MAINT_UPDATE', target: maintPatchMatch[1], details: { status }, ip });
+      return sendJson(res, 200, { item });
+    }
+
+    // Team Communication Centre (real-time persisted SQLite messages)
+    if (pathname === '/api/comms' && method === 'GET') {
+      const rows = db.prepare('SELECT * FROM comms_messages ORDER BY id DESC LIMIT 60').all().reverse();
+      return sendJson(res, 200, { messages: rows });
+    }
+    if (pathname === '/api/comms' && method === 'POST') {
+      const user = requireUser(req, res, ['admin', 'operator', 'viewer']);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      const message = String(body.message || '').trim();
+      if (!message) return sendJson(res, 400, { error: 'Message cannot be empty.' });
+      const channel = String(body.channel || 'ops').slice(0, 24);
+      const info = db.prepare(`
+        INSERT INTO comms_messages (sender_email, sender_name, sender_role, channel, message, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(user.email, user.name, user.role, channel, message.slice(0, 600), new Date().toISOString());
+      const item = db.prepare('SELECT * FROM comms_messages WHERE id = ?').get(info.lastInsertRowid);
+      broadcastToClients('COMMS_MESSAGE', { message: item });
+      return sendJson(res, 201, { message: item });
+    }
+
+    // Real-World Elevation Profile Proxy (Open-Meteo Elevation API — no key!)
+    if (pathname === '/api/elevation' && method === 'GET') {
+      const raw = String(url.searchParams.get('points') || '').trim();
+      if (!raw) return sendJson(res, 400, { error: 'points=lat,lon|lat,lon required.' });
+      const pairs = raw.split('|').slice(0, 32).map((p) => p.split(',').map(Number)).filter(([la, lo]) => Number.isFinite(la) && Number.isFinite(lo));
+      if (!pairs.length) return sendJson(res, 400, { error: 'No valid coordinates provided.' });
+      const lats = pairs.map((p) => p[0].toFixed(5)).join(',');
+      const lons = pairs.map((p) => p[1].toFixed(5)).join(',');
+      const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
+      if (!resp.ok) return sendJson(res, 502, { error: `Elevation upstream HTTP ${resp.status}` });
+      const data = await resp.json();
+      return sendJson(res, 200, {
+        points: pairs.map(([lat, lon], idx) => ({ lat, lon, elevation_m: data.elevation?.[idx] ?? 0 }))
+      });
     }
 
     // Live Real-World Weather Proxy (Open-Meteo — no API key!)

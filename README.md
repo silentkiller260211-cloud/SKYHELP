@@ -24,9 +24,14 @@ No simulated drones or static picture maps are shown by default — when no phys
   - Click real coordinates on the 3D globe to build flight plans with real Haversine distance (km) and estimated time.
   - Save missions to SQLite and export **QGroundControl / Mission Planner `.waypoints` (`QGC WPL 110`)**, **`.plan`**, or **`.geojson`**.
   - Log, verify, and resolve persistent field incidents on real GPS coordinates.
-- **Live Weather & AI Operations Copilot (`server/ai.js`)**
+- **Live Weather & Two AI Assistants (`server/ai.js`)**
   - Real-time **Open-Meteo** weather proxy (`/api/weather`) computing `VFR NOMINAL / CAUTION / NO-GO` flight status from actual wind gusts and precipitation.
-  - **Ops AI** (`/api/ai/command`) connects to **Gemini** (`GEMINI_API_KEY`) or **OpenAI** (`OPENAI_API_KEY`) via `.env`, with a deterministic real-data server fallback when no key is set.
+  - **Ops AI** (`/api/ai/command`): technical queries on weather, incidents, mission distances, and DGCA compliance (uses `GEMINI_API_KEY` or `OPENAI_API_KEY` when set in `.env`, or real SQLite/weather local fallback).
+  - **Audio AI Voice Assistant** (`/api/ai/assistant`, **Voice AI** button): second dedicated AI chat using browser **Web Speech API** (`SpeechRecognition` + `speechSynthesis`) supporting **Hinglish/Hindi (`hi-IN`)** and **English (`en-IN`)**, auto-speak toggle, and strict flight-safety refusal (voice never triggers `ARM`, `TAKEOFF`, `LAND`, `RTL`, or `E-STOP` without UI confirmation).
+- **Fleet Hub, Drone Manual Inspector & Team Comms**
+  - **Fleet Hub** (3×3 dark grid inspired by UAV fleet consoles): real SQLite aircraft inventory (`fleet_registry`), maintenance tracker (`maintenance_items`), B+C Alert Centre (live weather + incidents + low battery + due maintenance), command logs, and performance metrics.
+  - **Inspector**: per-aircraft diagnostics with live progress gauges, heading & live wind vector **SVG compass**, **real Open-Meteo terrain elevation profile** (`/api/elevation`, meters MSL), and precision authenticated manual flight commands (`LOCK`, `ARM`, `DISARM`, `TAKEOFF`, `HOLD`, `RTL`, `LAND`, `GOTO`, `E-STOP`).
+  - **Comms**: real-time WebSocket + SQLite team messaging channel (`#ops`) for signed-in operators and admins.
 
 ## Quick Start
 

@@ -58,6 +58,20 @@
           <span id="wx-mini-text">WX LOADING</span>
         </div>
 
+        <button type="button" class="btn btn-outline btn-sm" id="open-fleet-hub-btn" title="Fleet Overview, Maintenance &amp; Analytics">
+          Fleet Hub
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="open-inspector-btn" title="Per-drone manual inspection &amp; terrain profile">
+          Inspector
+        </button>
+        <button type="button" class="btn btn-voice btn-sm" id="open-voice-ai-btn" title="Audio AI Voice Assistant &amp; Field Chat">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+          </svg>
+          Voice AI
+        </button>
+
         <button type="button" class="btn btn-outline btn-sm" id="gps-share-btn" title="Stream real device GPS to 3D map (authenticated)">
           Share GPS
         </button>
@@ -221,6 +235,7 @@
         <nav class="rail-tabs" role="tablist">
           <button type="button" class="rail-tab is-active" role="tab" aria-selected="true" data-rtab="rpane-incidents" id="rtab-incidents">Incidents</button>
           <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-ai" id="rtab-ai">Ops AI</button>
+          <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-comms" id="rtab-comms">Comms</button>
           <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-audit" id="rtab-audit">Audit</button>
           <button type="button" class="rail-tab" role="tab" aria-selected="false" data-rtab="rpane-admin" id="rtab-admin">Admin</button>
         </nav>
@@ -276,6 +291,19 @@
           <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
           <form class="ai-form" id="ai-form">
             <input type="text" id="ai-input" placeholder="Ask about weather, missions, incidents..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-xs">Send</button>
+          </form>
+        </div>
+
+        <!-- Team Communication Centre (ChatGPT Link 4 requirement) -->
+        <div class="rail-pane" id="rpane-comms" role="tabpanel" hidden>
+          <div class="pane-head">
+            <h2>Team Comms · #ops</h2>
+            <span class="mono muted">LIVE WS</span>
+          </div>
+          <div class="comms-thread" id="comms-thread" aria-live="polite"></div>
+          <form class="ai-form" id="comms-form">
+            <input type="text" id="comms-input" placeholder="Send team update or dispatch note..." maxlength="600" autocomplete="off" />
             <button type="submit" class="btn btn-primary btn-xs">Send</button>
           </form>
         </div>
@@ -366,6 +394,206 @@
       </form>
     </div>
   </div>
+
+  <!-- Fleet Hub Modal (Inspired by dronefleetmanagement.com 3x3 Grid — 100% Real SQLite Data) -->
+  <div class="modal-backdrop" id="fleet-hub-modal" role="dialog" aria-modal="true" aria-labelledby="fleet-hub-title" hidden>
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <p class="mono modal-kicker">SKYHELP · REAL-TIME INVENTORY &amp; ANALYTICS</p>
+          <h3 id="fleet-hub-title">Fleet Overview, Maintenance &amp; Alert Centre</h3>
+        </div>
+        <button type="button" class="modal-close" id="fleet-hub-close" aria-label="Close Fleet Hub">&times;</button>
+      </div>
+
+      <div class="hub-grid">
+        <div class="hub-card">
+          <h4>Fleet Overview</h4>
+          <div class="kpi-grid mono" id="hub-kpis"></div>
+        </div>
+
+        <div class="hub-card">
+          <h4>Mission Status</h4>
+          <div class="hub-list" id="hub-missions"></div>
+        </div>
+
+        <div class="hub-card">
+          <h4>Alert Centre (B+C Policy)</h4>
+          <div class="hub-list" id="hub-alerts"></div>
+        </div>
+
+        <div class="hub-card">
+          <h4>Maintenance Tracker</h4>
+          <div class="hub-list" id="hub-maintenance"></div>
+          <form class="hub-mini-form" id="maint-form">
+            <input type="text" id="maint-ac" placeholder="DRONE-1" required />
+            <input type="text" id="maint-task" placeholder="Rotor inspection" required />
+            <select id="maint-status">
+              <option value="scheduled">Scheduled</option>
+              <option value="due_soon">Due Soon</option>
+              <option value="completed">Completed</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-xs">Add</button>
+          </form>
+        </div>
+
+        <div class="hub-card">
+          <h4>Flight &amp; Command Logs</h4>
+          <div class="hub-list mono" id="hub-flight-logs"></div>
+        </div>
+
+        <div class="hub-card">
+          <h4>Performance Metrics</h4>
+          <div class="hub-list mono" id="hub-metrics"></div>
+        </div>
+
+        <div class="hub-card hub-card-span">
+          <h4>Registered Aircraft Inventory</h4>
+          <div class="hub-list" id="hub-registry"></div>
+          <form class="hub-mini-form hub-reg-form" id="fleet-reg-form">
+            <input type="text" id="reg-ac-id" placeholder="DRONE-1" required />
+            <input type="text" id="reg-model" placeholder="Model / Frame" required />
+            <input type="text" id="reg-uin" placeholder="DGCA UIN (opt)" />
+            <select id="reg-status">
+              <option value="standby">Standby</option>
+              <option value="active">Active</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="offline">Offline</option>
+            </select>
+            <input type="number" step="0.1" min="0" id="reg-hours" placeholder="Hours" />
+            <button type="submit" class="btn btn-primary btn-xs">Register</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-Drone Manual Inspector & Elevation Profile Modal (GeoVision-Inspired) -->
+  <div class="modal-backdrop" id="inspector-modal" role="dialog" aria-modal="true" aria-labelledby="inspector-title" hidden>
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <p class="mono modal-kicker">SINGLE-AIRCRAFT DIAGNOSTICS &amp; MANUAL CONTROL</p>
+          <h3 id="inspector-title">Drone Manual Inspector</h3>
+        </div>
+        <div class="insp-head-actions">
+          <select id="insp-ac-select" class="mono"></select>
+          <button type="button" class="modal-close" id="inspector-close" aria-label="Close Inspector">&times;</button>
+        </div>
+      </div>
+
+      <div class="insp-grid">
+        <!-- Left: Telemetry Progress Gauges + Compass Radar -->
+        <div class="hub-card">
+          <h4>Telemetry Stats</h4>
+          <div class="gauge-grid mono" id="insp-gauges"></div>
+          <div class="radar-wrap">
+            <svg id="insp-compass" viewBox="0 0 180 180" width="160" height="160" aria-label="Heading and wind compass"></svg>
+            <div class="radar-legend mono">
+              <span><i class="lg-cyan"></i>Heading</span>
+              <span><i class="lg-amber"></i>Wind Vector</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle: Real Open-Meteo Terrain Elevation Profile -->
+        <div class="hub-card">
+          <div class="pane-head">
+            <h4>Real Terrain Elevation Profile (MSL)</h4>
+            <button type="button" class="btn btn-outline btn-xs" id="fetch-elev-btn">Load Real Elevation</button>
+          </div>
+          <div class="elev-box">
+            <svg id="insp-elevation" viewBox="0 0 420 170" width="100%" height="170" aria-label="Real terrain elevation profile chart"></svg>
+          </div>
+          <p class="helper-text" id="elev-caption">
+            Plots actual Earth elevation (Open-Meteo Elevation API, meters MSL) along your active draft or latest saved mission waypoints.
+          </p>
+        </div>
+
+        <!-- Right: Precision Authenticated Manual Commands -->
+        <div class="hub-card">
+          <h4>Precision Control Gate</h4>
+          <p class="helper-text" id="insp-lock-status">No live hardware link selected. Commands verify role &amp; single-operator lock server-side.</p>
+          <div class="cmd-grid">
+            <button type="button" class="btn btn-outline btn-xs" id="insp-lock-btn">Acquire Lock</button>
+            <button type="button" class="btn btn-outline btn-xs" id="insp-unlock-btn">Release Lock</button>
+            <button type="button" class="btn btn-outline btn-xs" data-insp-cmd="ARM">ARM</button>
+            <button type="button" class="btn btn-outline btn-xs" data-insp-cmd="DISARM">DISARM</button>
+            <button type="button" class="btn btn-outline btn-xs" data-insp-cmd="HOLD">HOLD</button>
+            <button type="button" class="btn btn-outline btn-xs" data-insp-cmd="RTL">RTL</button>
+            <button type="button" class="btn btn-outline btn-xs" data-insp-cmd="LAND">LAND</button>
+            <button type="button" class="btn btn-danger btn-xs" data-insp-cmd="ESTOP">E-STOP</button>
+          </div>
+          <form class="insp-takeoff-form" id="insp-takeoff-form">
+            <input type="number" id="insp-takeoff-alt" value="20" min="5" max="120" aria-label="Takeoff altitude meters" />
+            <button type="submit" class="btn btn-primary btn-xs">TAKEOFF (m)</button>
+          </form>
+          <form class="insp-goto-form" id="insp-goto-form">
+            <input type="number" step="any" id="insp-goto-lat" placeholder="Lat" required />
+            <input type="number" step="any" id="insp-goto-lon" placeholder="Lon" required />
+            <button type="submit" class="btn btn-outline btn-xs">GO-TO</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Second Dedicated AI Chat + Audio Voice Assistant Drawer -->
+  <aside class="voice-drawer" id="voice-ai-drawer" aria-label="SKYHELP Audio AI Voice Assistant" hidden>
+    <div class="voice-head">
+      <div>
+        <p class="mono modal-kicker">HANDS-FREE FIELD ASSISTANT</p>
+        <h3>Audio AI Voice Assistant</h3>
+      </div>
+      <button type="button" class="modal-close" id="voice-close-btn" aria-label="Close Voice Assistant">&times;</button>
+    </div>
+
+    <div class="voice-controls-bar">
+      <select id="voice-lang-select" aria-label="Voice language">
+        <option value="hi-IN">Hinglish / Hindi (hi-IN)</option>
+        <option value="en-IN">English India (en-IN)</option>
+      </select>
+      <label class="voice-auto-toggle">
+        <input type="checkbox" id="voice-autospeak" checked />
+        <span>Speak</span>
+      </label>
+      <button type="button" class="btn btn-outline btn-xs" id="voice-stop-tts">Stop Audio</button>
+    </div>
+
+    <div class="voice-status-box">
+      <div class="wave-bars" id="voice-wave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span class="mono" id="voice-state-label">IDLE · Tap mic or type below</span>
+    </div>
+
+    <div class="quick-chips">
+      <button type="button" class="chip" data-voice-q="mausam kaisa hai?">Weather (HI)</button>
+      <button type="button" class="chip" data-voice-q="drone telemetry check">Drone Check</button>
+      <button type="button" class="chip" data-voice-q="open incidents batao">Incidents</button>
+      <button type="button" class="chip" data-voice-q="maintenance due status">Maintenance</button>
+      <button type="button" class="chip" data-voice-q="saved missions">Missions</button>
+    </div>
+
+    <div class="ai-thread voice-thread" id="voice-thread" aria-live="polite"></div>
+
+    <div class="voice-input-area">
+      <button type="button" class="mic-btn" id="voice-mic-btn" aria-label="Start voice recognition">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+        </svg>
+        <span id="voice-mic-label">Speak</span>
+      </button>
+      <form class="ai-form" id="voice-form" style="flex:1;">
+        <input type="text" id="voice-input" placeholder="Ask Voice AI (English or Hinglish)..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-xs">Ask</button>
+      </form>
+    </div>
+    <p class="helper-text" id="voice-compat-note">
+      Uses browser Web Speech API (`SpeechRecognition` + `speechSynthesis`). Voice never triggers critical flight commands without UI confirmation.
+    </p>
+  </aside>
 
   <script type="module" src="/app.js"></script>
 </body>
